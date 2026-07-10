@@ -165,7 +165,9 @@
   #eventBanner .evIcon { font-size: 40px; }
   #eventBanner .evName { font-size: 26px; font-weight: bold; color: #ffd9e3; letter-spacing: 6px;
     text-shadow: 0 0 10px #f36, 0 0 30px #f36; margin: 4px 0; }
-  #eventBanner .evDesc { font-size: 14px; color: #f8b8c8; }
+  #eventBanner .evDesc { font-size: 15px; color: #f8b8c8; }
+  #eventBanner .evDesc2 { font-size: 14px; color: #cfe0ff; margin-top: 6px; letter-spacing: .5px; }
+  #eventBanner #evOk { margin-top: 14px; font-size: 15px; letter-spacing: 6px; padding: 8px 40px; }
   @keyframes evIn { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   #eventBanner.hide { transition: opacity .5s; opacity: 0; }
   /* アイテム使用バナー（災厄と色を分ける） */
@@ -269,6 +271,7 @@
       <div style="margin-top:6px;">
         <button id="endBtn" class="act">手番終了</button>
         <button id="itemBtn" style="background:#b8860b;">アイテム</button>
+        <button id="autoBtn" class="tgl on" title="ON=CPUの手番を自動で進める／OFF=クリックで1手番ずつ">オート:ON</button>
       </div>
     </div>
 
@@ -362,16 +365,16 @@
       <li><span class="tag">神経全体</span> 対象の勢力の全領土に効く</li>
       <li><span class="tag">全体</span> 盤面すべてに効く</li>
     </ul>
-    <p>偵察・強化・妨害・奪還・補給など役割が違います。強力なものほど手に入りにくくなっています。<b>持てるのは1勢力あたり合計10個まで</b>で、満杯だと探索で見つけても持ち帰れません。溜め込まず使いましょう。</p>
+    <p>偵察・強化・妨害・奪還・補給など役割が違います。強力なものほど手に入りにくくなっています。<b>探索は必ず1つ入手できます</b>が、<b>命令1回</b>を割くので、前線を止めてまで探索する価値があるかを見極めましょう。<b>持てるのは1勢力あたり合計10個まで</b>で、満杯だと探索で見つけても持ち帰れません。溜め込まず使いましょう。</p>
 
     <h3>筋群セット（組み合わせ）</h3>
     <p>ひとまとまりの筋群（舌筋群、咀嚼筋群、眼領域など）を<b>すべて支配すると回復にボーナス</b>がつきます。自分が制覇したセットだけ画面に表示されます（敵の状況は見えません）。</p>
 
     <h3>神経支配一致</h3>
-    <p>その筋を<b>本来支配している神経が保持している</b>と、探索でわずかに有利になります。自分の担当筋を守り、奪われたら取り返す動機になります。</p>
+    <p>その筋を<b>本来支配している神経が保持している</b>状態で探索すると、<b>レアなアイテムが出やすくなります</b>。自分の担当筋を守り、奪われたら取り返す動機になります。</p>
 
     <h3>災厄イベント</h3>
-    <p>手番の初めに稀に発生します（虚血発作・神経変性・神経炎・麻痺発作）。回復停止やATP半減など、計画を崩されます。タイトル画面でOFFにもできます。</p>
+    <p>手番の初めに稀に発生します（虚血発作・神経変性・神経炎・麻痺発作）。回復停止やATP半減など、計画を崩されます。<b>設定</b>でOFFにもできます。</p>
 
     <h3>支配モード</h3>
     <ul>
@@ -412,11 +415,13 @@
   </div>
 </div>
 
-<!-- 災厄イベントバナー -->
+<!-- 災厄イベント／侵略バナー -->
 <div id="eventBanner"><div class="evCard">
   <div class="evIcon" id="evIcon"></div>
   <div class="evName" id="evName"></div>
   <div class="evDesc" id="evDesc"></div>
+  <div class="evDesc2" id="evDesc2" style="display:none;"></div>
+  <button id="evOk" class="act" style="display:none;">OK</button>
 </div></div>
 
 <!-- スタート画面（ネオン・ニューロン） -->
@@ -757,8 +762,8 @@ const MAX_TURNS        = 1200; // 安全弁：この手番数を超えたら膠�
 const BLIND_D_EST      = 4;    // 全く見えない敵領土のシナプス数推定値
 const KOKU_D_FACTOR    = 2;    // 筋繊維だけ見える敵のシナプス数推定 = koku*これ
 const BLIND_MARGIN     = 0.5;  // 不確実な侵略に上乗せする安全マージン率（性格riskで割る）
-const ITEM_FIND_CHANCE = 0.5;  // 「探索」でアイテムを入手できる確率
-const INNERV_BONUS     = 0.03; // 神経支配一致（本来の担当筋を保持）時の探索成功率ボーナス（微増・裏で作用）
+const ITEM_FIND_CHANCE = 1.0;  // 「探索」は必ずアイテムを入手（命令1回を割く価値を確実に返す）
+// 神経支配一致（本来の担当筋を保持）で探索すると、抽選を2回引いてレアな方を採用＝レア率が上がる（裏で作用）
 const ITEM_MAX_HOLD    = 10;   // 1勢力が同時に持てるアイテムの合計数（溜め込みゴリ押しの防止）
 const KOKU_GROW_STEP   = 0.05; // 筋肥大に失敗するたび次回確率に加算（成功でリセット＝実質の天井）
 const MRI_TURNS        = 3;    // MRIの可視化持続ターン
@@ -778,6 +783,10 @@ const SAVE_KEY = 'brainwar_save_v2';
 let terr, adj, idx, gameOver, ended;
 let totalTurns, emptyStreak, playerDidSomething;
 let cmdLeft = 0;   // 今の手番に残っている命令回数
+let autoMode = true;        // オート進行。ON=CPU手番は自動、OFF=クリックで1手番ずつ進める
+let pendingAdvance = null;  // 手動モードで次のCPU手番を進めるための保留コールバック
+let battleQueue = [];       // 自分が攻められた侵略バナーの待ち行列（CPU手番末にOKで1件ずつ消化）
+let battleOkCb = null;      // 表示中の侵略バナーのOK後に呼ぶコールバック（あれば進行が待機中）
 let logEntries;    // [{c:クラス, m:メッセージ}]。ファイル出力は m のみ、DOM復元に c を使う
 let session = 0;   // ゲーム世代。タイトルへ戻る/リセット時に古いCPUタイマーを無効化する
 let currentMode = 'single';   // 'single'（単一支配）| 'multi'（多重支配）
@@ -931,6 +940,7 @@ function initGame(modeArg) {
 
   session++;   // 進行中の古いCPUタイマーを無効化
   idx = 0; gameOver = false; ended = false; totalTurns = 0; emptyStreak = 0; cmdLeft = CMD_BASE;
+  battleQueue = []; battleOkCb = null; pendingAdvance = null;   // バナー・進行の保留状態をクリア
   selTerr = null; mode = null; targetId = null; amount = 0; pendingItemId = null;
   inventory = {}; reveals = {}; noRecoverNext = {}; plasticity = {};
   logEntries = [];
@@ -1263,7 +1273,7 @@ function buildHeaderLog(ownershipLog) {
 }
 function setStatus(m) { document.getElementById('status').textContent = m; }
 
-// --- 災厄イベントバナー（画面中央にパッと出て自動で消える） ----------------
+// --- 災厄イベント／アイテムバナー（画面中央にパッと出て自動で消える） --------
 function showEventBanner(ev, owner, detail, kind) {
   const b = document.getElementById('eventBanner');
   const card = b.querySelector ? b.querySelector('.evCard') : null;
@@ -1271,11 +1281,37 @@ function showEventBanner(ev, owner, detail, kind) {
   document.getElementById('evIcon').textContent = ev.icon;
   document.getElementById('evName').textContent = ev.name;
   document.getElementById('evDesc').textContent = detail ? `${daimyoName(owner)} ─ ${detail}` : daimyoName(owner);
+  const d2 = document.getElementById('evDesc2'); d2.textContent = ''; d2.style.display = 'none';
+  document.getElementById('evOk').style.display = 'none';   // 自動消去バナーにOKは出さない
   b.classList.remove('hide');
   b.style.display = 'block';
   clearTimeout(showEventBanner._t1); clearTimeout(showEventBanner._t2);
   showEventBanner._t1 = setTimeout(() => b.classList.add('hide'), EVENT_BANNER_MS - 500);
   showEventBanner._t2 = setTimeout(() => { b.style.display = 'none'; }, EVENT_BANNER_MS);
+}
+
+// --- 侵略バナー（2段表示・OKを押すまで消えない） ----------------------------
+// 上段=「誰から誰に・どの筋」／下段=「何シナプスで攻め・守備は幾つ・結果」。fogが晴れた守備数もここで開示。
+function presentBattle(spec, onOk) {
+  const b = document.getElementById('eventBanner');
+  const card = b.querySelector ? b.querySelector('.evCard') : null;
+  if (card && card.classList) { card.classList.remove('item'); card.classList.remove('win'); if (spec.good) card.classList.add('win'); }
+  document.getElementById('evIcon').textContent = spec.icon;
+  document.getElementById('evName').textContent = spec.title;
+  document.getElementById('evDesc').textContent = spec.line1;
+  const d2 = document.getElementById('evDesc2'); d2.textContent = spec.line2; d2.style.display = 'block';
+  clearTimeout(showEventBanner._t1); clearTimeout(showEventBanner._t2);   // 自動消去を止める＝OKまで残す
+  b.classList.remove('hide'); b.style.display = 'block';
+  document.getElementById('evOk').style.display = 'inline-block';
+  battleOkCb = onOk || null;   // onOkあり＝進行がこのOK待ちで停止中（CPU手番の続き）
+}
+// OKボタンの単一ディスパッチャ（起動時に1回だけ配線）。保留中コールバックがあれば進行を再開する。
+function onBattleOk() {
+  const b = document.getElementById('eventBanner');
+  b.style.display = 'none';
+  document.getElementById('evOk').style.display = 'none';
+  const f = battleOkCb; battleOkCb = null;
+  if (f) f();
 }
 
 // --- セット判定：その大名が全領土を支配しているセット一覧 -------------------
@@ -1341,24 +1377,25 @@ function actATP(t, isAuto, noGrow) {
 }
 
 // ①' 探索（アイテム入手を試みる。ATP不要・50%で入手）
+// レア度で重み付けした1回抽選（weightが小さいほどレア＝出にくい）
+function drawItem() {
+  const totW = ITEMS.reduce((s, it) => s + (it.weight || 3), 0);
+  let r = rng() * totW, item = ITEMS[ITEMS.length - 1];
+  for (const it of ITEMS) { r -= (it.weight || 3); if (r <= 0) { item = it; break; } }
+  return item;
+}
 function actSearch(t) {
   t.actedThisTurn = true;
   const matched = (t.owner === naturalOwner[t.id]);          // 神経支配一致（本来の担当筋を保持）
-  const chance = ITEM_FIND_CHANCE + (matched ? INNERV_BONUS : 0);
   const full = invFull(t.owner);                             // 所持上限なら持ち帰れない
-  const roll = rng();
-  if (roll < chance) {
-    const totW = ITEMS.reduce((s, it) => s + (it.weight || 3), 0);   // レア度で重み付け抽選
-    let r = rng() * totW, item = ITEMS[ITEMS.length - 1];
-    for (const it of ITEMS) { r -= (it.weight || 3); if (r <= 0) { item = it; break; } }
-    if (full) {
-      log('', `  探索 ${t.name}: 【${item.icon}${item.name}】を見つけたが所持上限(${ITEM_MAX_HOLD})で持ち帰れず`);
-    } else {
-      addItem(t.owner, item.id);
-      log('r', `  探索 ${t.name}: アイテム入手！【${item.icon}${item.name}】（${roll.toFixed(2)}<${chance.toFixed(2)}${matched ? '・神経支配一致+' + Math.round(INNERV_BONUS * 100) + '%' : ''}）`);
-    }
+  // 探索は必ず入手。神経支配一致なら2回引いてレアな方（weight小）を採用＝自分の担当筋ほど良い物が出る
+  let item = drawItem();
+  if (matched) { const alt = drawItem(); if ((alt.weight || 3) < (item.weight || 3)) item = alt; }
+  if (full) {
+    log('', `  探索 ${t.name}: 【${item.icon}${item.name}】を見つけたが所持上限(${ITEM_MAX_HOLD})で持ち帰れず`);
   } else {
-    log('', `  探索 ${t.name}: 何も見つからず（${roll.toFixed(2)}≥${chance.toFixed(2)}）`);
+    addItem(t.owner, item.id);
+    log('r', `  探索 ${t.name}: アイテム入手！【${item.icon}${item.name}】${matched ? '（神経支配一致：レア率UP）' : ''}`);
   }
 }
 
@@ -1424,19 +1461,22 @@ function actInvade(from, to, S) {
   }
 }
 
-// 戦闘バナー。fogの方針どおり、自分が攻めた／攻められた戦だけ見せる（CPU同士の戦は映さない）。
+// 戦闘バナー。fogの方針どおり、自分が攻めた／攻められた戦だけ見せる（CPU同士は映さない＝従来どおり）。
 // 見えていなかった守備シナプス数がここで開示される＝賭けの答え合わせ。
 function battleBanner(from, to, S, D, success, garrison, defender, wasHidden, est) {
   const attacker = from.owner;
-  if (attacker !== PLAYER && defender !== PLAYER) return;
+  if (attacker !== PLAYER && defender !== PLAYER) return;    // CPU同士は表示しない
   const mine = attacker === PLAYER;
-  const good = mine ? success : !success;                    // 自分にとって good か
-  const name = mine ? (success ? '占 領 成 功' : '侵 略 失 敗')
-                    : (success ? '陥 落' : '防 衛 成 功');
-  let desc = `${from.name} → ${to.name}｜攻 ${S} vs 守 ${D}`;
-  if (mine && wasHidden) desc += `（推定${est} → 実際${D}）`;
-  desc += success ? `　駐留${garrison}` : `　守備 ${D}→${Math.max(1, D - S)}`;
-  showEventBanner({ icon: mine ? '⚔' : '🛡', name }, mine ? defender : attacker, desc, good ? 'win' : null);
+  const good = mine ? success : !success;
+  const title = mine ? (success ? '占 領 成 功' : '侵 略 失 敗')
+                     : (success ? '陥 落' : '防 衛 成 功');
+  const line1 = `${daimyoName(attacker)} → ${daimyoName(defender)}　　${from.name} → ${to.name}`;
+  let line2 = `シナプス ${S} で攻撃・守備 ${D}`;
+  if (mine && wasHidden) line2 += `（推定 ${est} → 実際 ${D}）`;
+  line2 += success ? `　→ 占領・駐留 ${garrison}` : `　→ 守備 ${D}→${Math.max(1, D - S)}`;
+  const spec = { icon: mine ? '⚔' : '🛡', title, line1, line2, good };
+  if (mine) presentBattle(spec, null);   // 自分の攻撃＝自分の手番。OKで閉じるだけ（進行は待たせない）
+  else battleQueue.push(spec);           // 攻められた＝CPU手番。手番末にOKで1件ずつ消化する
 }
 
 /* ===== 命令回数 ========================================================== */
@@ -1500,7 +1540,9 @@ function beginTurn() {
   } else {
     setStatus(`${daimyoName(me)} が指揮中…`);
     const sid = session;
-    setTimeout(() => { if (sid === session) runCpuPhase(); }, evHit ? EVENT_BANNER_MS : CPU_DELAY);
+    const go = () => { pendingAdvance = null; if (sid === session && !gameOver) runCpuPhase(); };
+    if (autoMode) setTimeout(go, evHit ? EVENT_BANNER_MS : CPU_DELAY);
+    else { pendingAdvance = go; renderPanel(); }   // 手動：クリックで進める（パネルにボタン）
   }
 }
 
@@ -1512,8 +1554,28 @@ function finishTurn(didSomething) {
   if (checkWin()) return;
   if (emptyStreak >= aliveCount() * STALEMATE_ROUNDS) { declareStalemate(`全員が動かない手番が${STALEMATE_ROUNDS}巡`); return; }
   if (totalTurns >= MAX_TURNS) { declareStalemate('手番上限に到達'); return; }
+  advanceAndBegin();
+}
+
+// 次の手番へ。先に「自分が攻められた侵略バナー」をOKで1件ずつ消化してから進む（オートでも必ず止まる）。
+function advanceAndBegin() {
+  if (gameOver) return;
+  if (battleQueue.length) {
+    const spec = battleQueue.shift();
+    presentBattle(spec, advanceAndBegin);   // OKでこの関数が再度呼ばれ、次のバナー→なければ手番送り
+    return;
+  }
   do { idx = (idx + 1) % TURN_ORDER.length; } while (!isAlive(current()));
   beginTurn();
+}
+// 手動モードのボタンから呼ぶ
+function doAdvance() { const f = pendingAdvance; pendingAdvance = null; if (f) f(); }
+function toggleAuto() {
+  autoMode = !autoMode;
+  const btn = document.getElementById('autoBtn');
+  if (btn) { btn.textContent = autoMode ? 'オート:ON' : 'オート:OFF'; btn.classList.toggle('on', autoMode); }
+  if (autoMode && pendingAdvance) doAdvance();   // ONにしたら保留中の手番をすぐ進める
+  else renderPanel();
 }
 
 // --- CPU指揮フェーズ ------------------------------------------------------
@@ -1728,7 +1790,12 @@ const modeLabel = () => mode === 'move' ? 'シナプス移送' : mode === 'moveA
 // 指揮パネル描画
 function renderPanel() {
   const el = document.getElementById('actionPanel');
-  if (current() !== PLAYER || gameOver) { el.innerHTML = '<span style="color:#9ab">CPUの手番です。</span>'; return; }
+  if (current() !== PLAYER || gameOver) {
+    if (pendingAdvance && !autoMode && !gameOver) {
+      el.innerHTML = `<button class="act" style="width:100%;" onclick="doAdvance()">▶ ${daimyoName(current())} の手番を進める</button>`;
+    } else el.innerHTML = '<span style="color:#9ab">CPUの手番です。</span>';
+    return;
+  }
   // アイテムの対象選択中
   if (mode === 'item' && pendingItemId) {
     const item = ITEM_BY_ID[pendingItemId];
@@ -1777,7 +1844,7 @@ function renderPanel() {
       `<button class="warn" onclick="cancelSel()">選択解除</button>` +
       (() => { const br = bridgeNeighbors(selTerr); return br.length
         ? `<div style="color:#fc6;font-size:11px;margin-top:4px;">⇔ ブリッジ：${br.map(n => `${terr[n].name}（${MAPS[terr[n].mapId].name}）`).join('・')} へ渡れます</div>` : ''; })() +
-      (canInvade || canMove || canAtpMv ? '' : `<div style="color:#9ab;font-size:11px;margin-top:4px;">※侵略/移送は隣接とATP(≥1)が必要。探索は${Math.round(ITEM_FIND_CHANCE * 100)}%でアイテム入手</div>`);
+      (canInvade || canMove || canAtpMv ? '' : `<div style="color:#9ab;font-size:11px;margin-top:4px;">※侵略/移送は隣接とATP(≥1)が必要。探索は必ずアイテム入手（命令1回）</div>`);
     return;
   }
 
@@ -1994,6 +2061,7 @@ function applyLoadedState(s) {
   pendingItemId = null; showItems = false;
   terr = s.terr;
   cmdLeft = (typeof s.cmdLeft === 'number') ? s.cmdLeft : CMD_BASE;   // 旧セーブは基本値で復帰
+  battleQueue = []; battleOkCb = null; pendingAdvance = null;
   adj = {};
   for (const d of TERRITORY_DEF) adj[d.id] = [];
   for (const [a, b] of ADJ_PAIRS) { adj[a].push(b); adj[b].push(a); }
@@ -2026,6 +2094,8 @@ document.getElementById('endBtn').addEventListener('click', () => {
 document.getElementById('dlBtn').addEventListener('click', downloadLog);
 document.getElementById('resetBtn').addEventListener('click', () => initGame(currentMode));
 document.getElementById('itemBtn').addEventListener('click', openItems);
+document.getElementById('autoBtn').addEventListener('click', toggleAuto);
+document.getElementById('evOk').addEventListener('click', onBattleOk);
 document.getElementById('saveBtn').addEventListener('click', saveGame);
 document.getElementById('loadSlotBtn').addEventListener('click', loadFromSlot);
 document.getElementById('titleLoadBtn').addEventListener('click', () => document.getElementById('loadInput').click());
