@@ -93,7 +93,7 @@
   #overlay h2 { margin: 0 0 12px; font-size: 26px; }
 
   /* ===== ヘルプ ===== */
-  #helpOverlay { position: fixed; inset: 0; background: rgba(2,6,14,.88); z-index: 120; display: none;
+  #helpOverlay { position: fixed; inset: 0; background: rgba(2,6,14,.88); z-index: 140; display: none;   /* 設定(130)より前面：設定から開けるため */
     align-items: center; justify-content: center; padding: 16px; }
   #helpBox { background: #101a2e; border: 1px solid #2f4468; border-radius: 12px; max-width: 780px; width: 100%;
     max-height: 86vh; overflow-y: auto; padding: 22px 26px; box-shadow: 0 0 40px rgba(0,238,255,.15); }
@@ -105,6 +105,18 @@
   #helpBox b { color: #eaffff; }
   #helpBox .tag { display: inline-block; background: #22314a; border-radius: 4px; padding: 0 6px; color: #9fd; font-size: 11px; }
   #helpClose { margin-top: 18px; }
+
+  /* ===== 設定画面 ===== */
+  #cfgOverlay { position: fixed; inset: 0; background: rgba(2,6,14,.9); z-index: 130; display: none;
+    align-items: center; justify-content: center; padding: 16px; }
+  #cfgBox { background: #101a2e; border: 1px solid #2f4468; border-radius: 12px; max-width: 520px; width: 100%;
+    padding: 22px 26px; box-shadow: 0 0 40px rgba(0,238,255,.15); }
+  #cfgBox h2 { margin: 0 0 4px; font-size: 22px; color: #eaffff; text-shadow: 0 0 10px #0ef; letter-spacing: 2px; }
+  #cfgBox .sub { color: #7fd8e8; font-size: 12px; margin-bottom: 18px; }
+  .cfgRow { display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    border: 1px solid #2a3c5c; border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }
+  .cfgRow .lb { color: #eaffff; font-size: 14px; }
+  .cfgRow .ds { color: #9ab; font-size: 11px; margin-top: 2px; }
 
   /* ===== スタート画面（ネオン・ニューロン） ===== */
   #startScreen { position: fixed; inset: 0; z-index: 100; overflow: hidden;
@@ -161,6 +173,11 @@
     box-shadow: 0 0 34px rgba(255,196,80,.8), inset 0 0 18px rgba(255,196,80,.2); }
   #eventBanner .evCard.item .evName { color: #fff2cf; text-shadow: 0 0 10px #ffc450, 0 0 30px #ffc450; }
   #eventBanner .evCard.item .evDesc { color: #ffe6b0; }
+  /* 戦闘バナー：自分に有利な結果（占領成功・防衛成功）だけ色を変える */
+  #eventBanner .evCard.win { background: rgba(4,22,20,.94); border-color: #2fe6a8;
+    box-shadow: 0 0 34px rgba(47,230,168,.8), inset 0 0 18px rgba(47,230,168,.2); }
+  #eventBanner .evCard.win .evName { color: #d9fff2; text-shadow: 0 0 10px #2fe6a8, 0 0 30px #2fe6a8; }
+  #eventBanner .evCard.win .evDesc { color: #a8f0d8; }
 
   /* ===== モード選択画面 ===== */
   #modeScreen { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
@@ -187,8 +204,12 @@
   /* ===== スマホ対応（縦画面・下部に大きめボタン・盤面は指でパン/ズーム） ===== */
   @media (max-width: 900px) {
     .wrap { flex-direction: column; gap: 8px; padding: 6px; }
-    #boardWrap { width: 100%; height: 52vh; overflow: hidden; touch-action: none;
+    /* 高さはJSがpxで設定（iOSのvhは当てにならない）。読める倍率で開き、はみ出しは指でパン */
+    #boardWrap { width: 100%; min-height: 220px; overflow: hidden; touch-action: none;
       border: 1px solid #444; border-radius: 6px; background: #f3ede0; }
+    #mapTabs { display: flex !important; align-items: center; }
+    .fitBtn { background: #2e6f8e; color: #fff; border: none; border-radius: 6px;
+      padding: 8px 12px; font-size: 12px; margin-left: auto; }
     #side { width: 100%; max-width: none; flex: 1 1 auto; min-width: 0; }
     h1 { font-size: 14px; margin: 6px 8px; }
     .panel { padding: 8px; margin-bottom: 8px; }
@@ -248,8 +269,6 @@
       <div style="margin-top:6px;">
         <button id="endBtn" class="act">手番終了</button>
         <button id="itemBtn" style="background:#b8860b;">アイテム</button>
-        <button id="bulkAtpBtn">一括 ATP増加</button>
-        <button id="bulkSearchBtn">一括 探索</button>
       </div>
     </div>
 
@@ -305,13 +324,19 @@
     </ul>
     <p>筋繊維は「ATP増加」を選んだときに<b>成長（筋肥大）</b>することがあります。<b>上がらなかった回ほど次に上がりやすくなる</b>ので、粘れば必ず育ちます。伸びしろは初期筋繊維＋3まで。筋繊維1と2では上限も回復量も大きく違うので、育てる価値があります。</p>
 
-    <h3>1手番にできること（各領土につき1回）</h3>
+    <h3>命令回数 ─ このゲームの核心</h3>
+    <p><b>1手番に命令できる回数には上限があります</b>（領土数が増えると少しだけ増えますが、領土数には決して追いつきません）。全部の筋を動かすことはできません。<b>どの筋に命令を割くかを選ぶこと</b>そのものが戦略です。CPUにも同じ上限がかかります。</p>
+    <ul>
+      <li>命令しなかった領土は、手番終了時に<b>自動でATPが少し回復</b>します（筋繊維は育ちません）。</li>
+      <li><b>アイテムの使用は命令回数を消費しません。</b></li>
+    </ul>
+
+    <h3>1回の命令でできること（1領土につき1回まで）</h3>
     <ul>
       <li><b>ATP増加</b>：ATPを増やす。稀に筋繊維が育つ。</li>
       <li><b>シナプス移送 / ATP移送</b>：隣接する自領土へ送る。</li>
       <li><b>侵略</b>：隣接する敵・中立へ、<b>送るシナプス数を自分で決めて</b>攻める。</li>
       <li><b>探索</b>：一定確率でアイテムを入手。</li>
-      <li>「手番終了」を押すと、<b>未行動の領土は自動でATP増加</b>。一括ボタンでまとめて指示も可能。</li>
     </ul>
 
     <h3>戦闘（運任せではありません）</h3>
@@ -358,6 +383,32 @@
     <p>「正面顔」と「嚥下の矢状断」をタブで行き来します。<b>金枠に ⇔ が付いた筋だけが、もう一方のマップとつながっています</b>。その領土を選ぶと、渡れる先がボタンで表示されます。二正面をどう捌くかが鍵です。</p>
 
     <div style="text-align:center;"><button id="helpClose" class="warn">閉じる</button></div>
+  </div>
+</div>
+
+<!-- 設定画面（タイトルの「設定」から開く） -->
+<div id="cfgOverlay">
+  <div id="cfgBox">
+    <h2>設定</h2>
+    <div class="sub">開始前に切り替えられます</div>
+    <div class="cfgRow">
+      <div>
+        <div class="lb">災厄イベント</div>
+        <div class="ds">飢饉・疫病・神経炎などが不定期に襲う</div>
+      </div>
+      <span class="tgl on" id="tglEvents">ON</span>
+    </div>
+    <div class="cfgRow">
+      <div>
+        <div class="lb">大名性格</div>
+        <div class="ds">CPU勢力に個性（拡張型・守備型など）がつく</div>
+      </div>
+      <span class="tgl on" id="tglPersona">ON</span>
+    </div>
+    <div style="text-align:center;margin-top:18px;">
+      <button id="cfgHelpBtn" class="tgl">遊びかた</button>
+      <button id="cfgClose" class="warn">戻る</button>
+    </div>
   </div>
 </div>
 
@@ -445,27 +496,10 @@
   <div id="startUI">
     <div class="gameTitle">脳神経大戦</div>
     <div class="gameSub">BRAIN WAR ─ CRANIAL NERVE WARS</div>
-    <div class="optRow">
-      <div class="optBox">
-        <div class="lb">災厄イベント</div>
-        <div class="ds">飢饉・疫病・神経炎などが不定期に襲う</div>
-        <span class="tgl on" id="tglEvents">ON</span>
-      </div>
-      <div class="optBox">
-        <div class="lb">大名性格</div>
-        <div class="ds">CPU勢力に個性（拡張型・守備型など）</div>
-        <span class="tgl" id="tglPersona">OFF</span>
-      </div>
-      <div class="optBox">
-        <div class="lb">キャンペーン</div>
-        <div class="ds">正面顔＋嚥下を接続。最大9勢力の二正面戦</div>
-        <span class="tgl" id="tglCampaign">OFF</span>
-      </div>
-    </div>
-    <button id="startBtn">開 戦</button>
+    <button id="startBtn">開 始</button>
     <div style="margin-top:14px;">
-      <button id="titleHelpBtn" class="tgl">遊びかた</button>
-      <button id="titleLoadBtn" class="tgl">セーブデータをロード</button>
+      <button id="titleLoadBtn" class="tgl">ロード</button>
+      <button id="titleCfgBtn" class="tgl">設定</button>
     </div>
   </div>
 </div>
@@ -674,6 +708,11 @@ const ATP_INVADE_DIV   = 4;    // 侵略の追加コスト = floor(送るシナ�
 const KOKU_GROW_CHANCE = 0.12; // 手動のATP増加時に筋繊維+1する確率（唯一の乱数：経済成長）
 const AUTO_ATP_INC     = 1;    // 手番終了時の自動ATP増加量（固定+1・筋肥大は起きない）
 const CPU_MIN_GARRISON = 2;    // CPUが占領後に確保したい最低駐留シナプス
+// 1手番に出せる命令の回数（プレイヤー・CPU共通）。領土が増えるほど微増するが、常に領土数を大きく下回る。
+// ＝「どの領土を動かすか」を選ぶこと自体が戦略になる。命令しなかった領土は手番終了時に自動でATP+1（筋肥大なし）。
+const CMD_BASE     = 3;   // 基本の命令回数
+const CMD_PER_TERR = 6;   // この領土数ごとに命令+1
+const CMD_MAX      = 8;   // 命令回数の上限
 const STALEMATE_ROUNDS = 3;    // 全員が「なし」の手番がこの巡数続いたら膠着（シナプスは回復し続けるため1巡では誤判定）
 
 /* --- 筋群セット：全支配で回復ボーナス。セット定義は各マップ内（MAPS[].sets）に持つ --- */
@@ -733,17 +772,18 @@ const REGEN_MAX_KOKU   = 2;    // 神経再生で奪還できる相手の筋繊�
  *  ▲▲▲ データ/パラメータここまで。以下ロジック ▲▲▲
  * ========================================================================= */
 
-const GAME_VERSION = 'v2.2';
+const GAME_VERSION = 'v2.3';
 const SAVE_KEY = 'brainwar_save_v2';
 
 let terr, adj, idx, gameOver, ended;
 let totalTurns, emptyStreak, playerDidSomething;
+let cmdLeft = 0;   // 今の手番に残っている命令回数
 let logEntries;    // [{c:クラス, m:メッセージ}]。ファイル出力は m のみ、DOM復元に c を使う
 let session = 0;   // ゲーム世代。タイトルへ戻る/リセット時に古いCPUタイマーを無効化する
 let currentMode = 'single';   // 'single'（単一支配）| 'multi'（多重支配）
 let chosenDaimyo = null;      // プレイヤーが操作する脳神経（未選択ならマップ既定）
 let pendingMode = 'single';   // 大名選択画面へ渡すモード
-const opts = { events: true, personality: false, campaign: false };   // スタート画面の設定
+const opts = { events: true, personality: true, campaign: true };   // 既定は全てON（キャンペーンは常時ON・設定項目なし）
 // 大名（勢力）の一言説明
 const FACTION_DESC = {
   VII: '表情筋・多数で脆弱。数で押す本命。顔と嚥下の両方を支配。',
@@ -890,7 +930,7 @@ function initGame(modeArg) {
   for (const [a, b] of ADJ_PAIRS) { adj[a].push(b); adj[b].push(a); }
 
   session++;   // 進行中の古いCPUタイマーを無効化
-  idx = 0; gameOver = false; ended = false; totalTurns = 0; emptyStreak = 0;
+  idx = 0; gameOver = false; ended = false; totalTurns = 0; emptyStreak = 0; cmdLeft = CMD_BASE;
   selTerr = null; mode = null; targetId = null; amount = 0; pendingItemId = null;
   inventory = {}; reveals = {}; noRecoverNext = {}; plasticity = {};
   logEntries = [];
@@ -899,6 +939,7 @@ function initGame(modeArg) {
 
   buildEdges(); buildBoxes(); buildLegend();
   fitBoard();
+  setTimeout(() => { if (terr) fitBoard(); }, 60);   // モバイルはレイアウト確定後にもう一度合わせる
   buildHeaderLog(ownershipLog);
   beginTurn();
 }
@@ -959,6 +1000,13 @@ function applyBoardTransform() {
   const area = document.getElementById('boardArea');
   area.style.transform = `translate(${userTx}px,${userTy}px) scale(${baseScale * userScale})`;
 }
+// 盤面が表示枠からはみ出しているか（＝指で動かす意味があるか）
+function canPan() {
+  const wrap = document.getElementById('boardWrap');
+  if (!wrap) return false;
+  const sw = 900 * baseScale * userScale, sh = 620 * baseScale * userScale;
+  return sw > wrap.clientWidth + 1 || sh > wrap.clientHeight + 1;
+}
 function clampPan() {
   const wrap = document.getElementById('boardWrap');
   const sw = 900 * baseScale * userScale, sh = 620 * baseScale * userScale;
@@ -966,17 +1014,44 @@ function clampPan() {
   userTx = Math.min(0, Math.max(-maxX, userTx));
   userTy = Math.min(0, Math.max(-maxY, userTy));
 }
+const MOBILE_READABLE_SCALE = 0.85;   // スマホで筋名が読める最低倍率（これを下回らないよう自動ズーム）
+
 function fitBoard() {
   const wrap = document.getElementById('boardWrap');
-  const avail = wrap.clientWidth || 900;         // パネルを除いた盤面用の横幅
-  baseScale = Math.min(1, avail / 900);          // 横幅に収まるよう縮小（拡大はしない）
-  if (!isMobile()) { userScale = 1; userTx = 0; userTy = 0; wrap.style.height = (620 * baseScale) + 'px'; }
-  else { clampPan(); }                            // スマホは高さをCSS(vh)に任せ、パン/ズームを維持
+  if (!wrap) return;
+  let avail = wrap.clientWidth;
+  if (!avail) avail = (document.documentElement.clientWidth || 900) - 20;   // 保険
+  baseScale = Math.min(1, avail / 900);
+  if (!(baseScale > 0)) baseScale = 0.4;
+
+  if (!isMobile()) {
+    userScale = 1; userTx = 0; userTy = 0;
+    wrap.style.height = (620 * baseScale) + 'px';
+  } else {
+    // 高さはビューポートからpxで決める（iOSのvhは当てにならない）
+    const vh = window.innerHeight || 640;
+    wrap.style.height = Math.max(220, Math.round(vh * 0.5)) + 'px';
+    // 縮小しすぎて筋名が読めないので、読める倍率まで自動でズームする（はみ出し分は指でパン）
+    userScale = Math.max(1, MOBILE_READABLE_SCALE / baseScale);
+    clampPan();
+  }
   applyBoardTransform();
+  renderTabs();
+}
+// 盤面全体を1画面に収める（スマホの「全体表示」ボタン／ダブルタップ）
+function fitWholeBoard() {
+  const wrap = document.getElementById('boardWrap');
+  if (!wrap) return;
+  const w = wrap.clientWidth || 900, h = wrap.clientHeight || 620;
+  const fit = Math.min(w / 900, h / 620);
+  userScale = Math.max(0.2, fit / baseScale);   // baseScale×userScale が枠にぴったり入る倍率
+  userTx = 0; userTy = 0;
+  clampPan(); applyBoardTransform();
 }
 // 端末判定を body クラスに反映（CSSの出し分け＋将来のJS分岐用）
 function applyDeviceClass() { const b = document.body; if (b && b.classList) b.classList.toggle('mobile', isMobile()); }
-window.addEventListener('resize', () => { applyDeviceClass(); if (typeof terr !== 'undefined') fitBoard(); });
+window.addEventListener('resize', () => { applyDeviceClass(); if (typeof terr !== 'undefined' && terr) fitBoard(); });
+window.addEventListener('orientationchange', () => { setTimeout(() => { applyDeviceClass(); if (typeof terr !== 'undefined' && terr) fitBoard(); }, 250); });
 
 // スマホ：指でパン（1本）／ピンチでズーム（2本）／ダブルタップでリセット
 function setupBoardGestures() {
@@ -988,7 +1063,7 @@ function setupBoardGestures() {
     if (!pts.has(e.pointerId)) return;
     const prev = pts.get(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pts.size === 1) {
-      if (!isMobile()) return;                    // PCは従来どおり（パンしない）
+      if (!canPan()) return;                      // はみ出していなければ動かさない（PCは常にこれ）
       userTx += e.clientX - prev.x; userTy += e.clientY - prev.y; clampPan(); applyBoardTransform();
     } else if (pts.size === 2) {
       const [a, b] = [...pts.values()];
@@ -1001,7 +1076,12 @@ function setupBoardGestures() {
   });
   const up = e => { pts.delete(e.pointerId); if (pts.size < 2) { startDist = 0; lastMid = null; } };
   wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up);
-  wrap.addEventListener('pointerup', () => { const now = Date.now(); if (now - lastTap < 300) { userScale = 1; userTx = 0; userTy = 0; applyBoardTransform(); } lastTap = now; });
+  // ダブルタップ：盤面全体を表示 ⇔ 読める倍率に戻す
+  wrap.addEventListener('pointerup', () => {
+    const now = Date.now();
+    if (now - lastTap < 300) { if (canPan()) fitWholeBoard(); else fitBoard(); }
+    lastTap = now;
+  });
 }
 
 // --- 描画：隣接線 ---------------------------------------------------------
@@ -1035,17 +1115,23 @@ function buildBoxes() {
 // マップ切替タブ（キャンペーン時のみ表示）
 function renderTabs() {
   const el = document.getElementById('mapTabs');
-  if (!el) return;
-  if (!isCampaign()) { el.style.display = 'none'; el.innerHTML = ''; return; }
-  el.style.display = 'flex';
-  el.innerHTML = activeMaps.map(mid => {
+  if (!el || !terr) return;
+  const mobile = isMobile();
+  const tabs = isCampaign() ? activeMaps.map(mid => {
     const mine = Object.values(terr).filter(t => t.mapId === mid && t.owner === PLAYER).length;
     const cur = TURN_ORDER[idx];
     const curHere = Object.values(terr).some(t => t.mapId === mid && t.owner === cur);
     return `<button class="mapTab ${mid === viewMap ? 'on' : ''}" onclick="switchTab('${mid}')">${MAPS[mid].name}` +
       `<span style="font-size:10px;opacity:.8;"> 自${mine}${curHere ? '・手番◎' : ''}</span></button>`;
-  }).join('');
+  }).join('') : '';
+  // スマホは盤面を読める倍率で開くため、全体を見るボタンを出す
+  const fitBtn = mobile ? `<button class="fitBtn" onclick="toggleFit()">全体表示 / 拡大</button>` : '';
+  if (!tabs && !fitBtn) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = 'flex';
+  el.innerHTML = tabs + fitBtn;
 }
+// 全体表示 ⇔ 読める倍率 を切り替える
+function toggleFit() { if (canPan()) fitWholeBoard(); else fitBoard(); }
 function switchTab(mid) {
   if (!activeMaps.includes(mid)) return;
   viewMap = mid; selTerr = null; mode = null; targetId = null; showItems = false;
@@ -1103,7 +1189,8 @@ function render() {
     const other = activeMaps.find(m => m !== viewMap && Object.values(terr).some(t => t.mapId === m && t.owner === PLAYER));
     if (other) extra = `｜⇔「${MAPS[other].name}」にも自領土あり`;
   }
-  ti2.textContent = `ターン${totalTurns}｜手番：${daimyoName(current())}${extra}`;
+  const cmdTxt = (current() === PLAYER && !gameOver) ? `｜命令 残り${cmdLeft}/${commandCap(PLAYER)}` : '';
+  ti2.textContent = `ターン${totalTurns}｜手番：${daimyoName(current())}${cmdTxt}${extra}`;
   ti2.style.color = daimyoColor(current());
   const myTurn = current() === PLAYER && !gameOver;
   document.getElementById('endBtn').disabled = !myTurn;
@@ -1155,11 +1242,13 @@ function buildHeaderLog(ownershipLog) {
   log('h', `脳神経大戦 ${GAME_VERSION} 開始。${worldName}／${modeName}。勝利条件=${winNeeded()}領土（全${TERRITORY_DEF.length}）。あなたは ${DAIMYO[PLAYER].name}。`);
   log('', `シード：${usedSeed}（同じシード＋同じ操作列で同一試合を再現できます）`);
   log('', `設定：災厄イベント=${opts.events ? 'ON' : 'OFF'}／大名性格=${opts.personality ? 'ON' : 'OFF'}／勝利閾値=${winNeeded()}領土`);
+  log('', `命令回数：基本${CMD_BASE}＋所有領土${CMD_PER_TERR}ごとに+1（上限${CMD_MAX}）。プレイヤー・CPU共通。命令外の領土は自動でATP+${AUTO_ATP_INC}`);
   (ownershipLog || []).forEach(s => log('', s));
   const init = {
     version: GAME_VERSION, seed: usedSeed, mapId: activeMapId, mode: currentMode,
     opts: { ...opts }, winNeeded: winNeeded(),
-    caps: { troopMult: TROOP_CAP_MULT, atpMult: ATP_CAP_MULT }, territories: {},
+    caps: { troopMult: TROOP_CAP_MULT, atpMult: ATP_CAP_MULT },
+    cmd: { base: CMD_BASE, perTerr: CMD_PER_TERR, max: CMD_MAX }, territories: {},
   };
   for (const d of TERRITORY_DEF) {
     const t = terr[d.id];
@@ -1178,7 +1267,7 @@ function setStatus(m) { document.getElementById('status').textContent = m; }
 function showEventBanner(ev, owner, detail, kind) {
   const b = document.getElementById('eventBanner');
   const card = b.querySelector ? b.querySelector('.evCard') : null;
-  if (card && card.classList) card.classList.toggle('item', kind === 'item');
+  if (card && card.classList) { card.classList.remove('item'); card.classList.remove('win'); if (kind) card.classList.add(kind); }
   document.getElementById('evIcon').textContent = ev.icon;
   document.getElementById('evName').textContent = ev.name;
   document.getElementById('evDesc').textContent = detail ? `${daimyoName(owner)} ─ ${detail}` : daimyoName(owner);
@@ -1308,6 +1397,9 @@ function actMoveAtp(from, to, n) {
 // ③ 侵略（隣接する敵/空き地へ S シナプス。決定論戦闘。ATP消費）
 function actInvade(from, to, S) {
   const fb = from.troops, D = to.troops, defender = to.owner;
+  // 演出用：攻撃前にしか分からない情報（自分が攻めるとき、守備が見えていたか／推定値は幾つだったか）
+  const wasHidden = from.owner === PLAYER && !canSee(PLAYER, to, 'tr');
+  const est = wasHidden ? estTroops(PLAYER, to).val : null;   // どちらも乱数を引かない＝PRNG列に影響しない
   const c = invadeCost(S);
   from.atp -= c;
   from.troops -= S;
@@ -1323,11 +1415,42 @@ function actInvade(from, to, S) {
     if (lost > 0) msg += `（上限超過で${lost}シナプス消滅）`;
     msg += `｜${from.name}シナプス${fb}→${from.troops}`;
     log('r', msg);
+    battleBanner(from, to, S, D, true, garrison, defender, wasHidden, est);
   } else {
     const nd = Math.max(1, D - S);
     to.troops = nd;
     log('x', `  侵略 ${from.name}→${to.name}(${daimyoName(defender)}): ${S}シナプスで攻撃, 防御${D}（ATP-${c}） → 【失敗】${to.name}シナプス${D}→${nd}｜${from.name}シナプス${fb}→${from.troops}`);
+    battleBanner(from, to, S, D, false, 0, defender, wasHidden, est);
   }
+}
+
+// 戦闘バナー。fogの方針どおり、自分が攻めた／攻められた戦だけ見せる（CPU同士の戦は映さない）。
+// 見えていなかった守備シナプス数がここで開示される＝賭けの答え合わせ。
+function battleBanner(from, to, S, D, success, garrison, defender, wasHidden, est) {
+  const attacker = from.owner;
+  if (attacker !== PLAYER && defender !== PLAYER) return;
+  const mine = attacker === PLAYER;
+  const good = mine ? success : !success;                    // 自分にとって good か
+  const name = mine ? (success ? '占 領 成 功' : '侵 略 失 敗')
+                    : (success ? '陥 落' : '防 衛 成 功');
+  let desc = `${from.name} → ${to.name}｜攻 ${S} vs 守 ${D}`;
+  if (mine && wasHidden) desc += `（推定${est} → 実際${D}）`;
+  desc += success ? `　駐留${garrison}` : `　守備 ${D}→${Math.max(1, D - S)}`;
+  showEventBanner({ icon: mine ? '⚔' : '🛡', name }, mine ? defender : attacker, desc, good ? 'win' : null);
+}
+
+/* ===== 命令回数 ========================================================== */
+// 領土数に対して緩やかにしか増えないので、大勢力ほど「全領土を動かす」ことができない。
+function ownedCount(o) { let n = 0; for (const id in terr) if (terr[id].owner === o) n++; return n; }
+function commandCap(o) { return Math.min(CMD_MAX, CMD_BASE + Math.floor(ownedCount(o) / CMD_PER_TERR)); }
+function spendCmd() { if (cmdLeft > 0) cmdLeft--; }
+
+// 命令しなかった自領土に自動でATP+1（筋肥大なし）。「行動した」扱いにはしない＝膠着判定を壊さない。
+function autoFillIdle(o) {
+  const idle = Object.values(terr).filter(t => t.owner === o && !t.actedThisTurn);
+  if (!idle.length) return;
+  log('', `【自動】命令しなかった${idle.length}領土にATP+${AUTO_ATP_INC}（筋肥大なし）`);
+  for (const t of idle) actATP(t, true);
 }
 
 /* ===== 手番進行 ========================================================== */
@@ -1336,7 +1459,8 @@ function beginTurn() {
   totalTurns++;
   for (const t of Object.values(terr)) t.actedThisTurn = false;
   const me = current();
-  log('h', `=== ターン${totalTurns}：${DAIMYO[me].name} の手番 ===`);
+  cmdLeft = commandCap(me);
+  log('h', `=== ターン${totalTurns}：${DAIMYO[me].name} の手番 ===（命令${cmdLeft}回／領土${ownedCount(me)}）`);
 
   // アイテム由来の一時効果の減衰（自分の手番開始時）
   if (reveals[me]) { reveals[me].forEach(r => r.turnsLeft--); reveals[me] = reveals[me].filter(r => r.turnsLeft > 0); }
@@ -1396,15 +1520,25 @@ function finishTurn(didSomething) {
 function runCpuPhase() {
   if (gameOver) return;
   const me = current();
-  const snapshot = Object.values(terr).filter(t => t.owner === me).map(t => t.id);
   let did = false;
-  cpuUseItems(me);   // 領土行動の前にアイテムを使う（偵察・妨害・攻勢準備）
+  cpuUseItems(me);   // アイテムは命令回数を消費しない（勢力全体の行動）
+  // 命令回数が限られるので、動かす価値の高い領土から順に指揮する。
+  // 前線（敵と接する）を優先し、その中でも兵とATPが揃っている領土を先に。
+  const priority = t => {
+    if (!adj[t.id].some(n => terr[n].owner !== me)) return 0;   // 後方
+    return 100 + t.troops + t.atp;
+  };
+  const snapshot = Object.values(terr).filter(t => t.owner === me)
+    .sort((a, b) => priority(b) - priority(a) || (a.id < b.id ? -1 : 1))
+    .map(t => t.id);
   for (const id of snapshot) {
+    if (cmdLeft <= 0) break;
     const t = terr[id];
     if (t.owner !== me || t.actedThisTurn) continue;
-    if (cpuDecide(t)) { did = true; if (checkWin()) return; }
-    else { log('', `  ${t.name}: なし`); logReason('有効な侵略・経済成長・増援いずれも該当なし'); }
+    if (cpuDecide(t)) { spendCmd(); did = true; if (checkWin()) return; }
+    else logReason(`${t.name}: 有効な侵略・経済成長・増援いずれも該当なし（命令を温存）`);
   }
+  autoFillIdle(me);
   finishTurn(did);
 }
 
@@ -1604,15 +1738,27 @@ function renderPanel() {
   }
   // アイテムパネル
   if (showItems) { el.innerHTML = itemPanelHtml(); return; }
-  // 領土を未選択のあいだも行動ボタンは並べておく（すべて無効。領土を選ぶと有効化）
-  if (selTerr == null) {
+  // 命令回数を使い切ったら、どの領土も指揮できない
+  if (cmdLeft <= 0) {
     el.innerHTML =
+      `<div class="hd">命令回数を使い切りました（${commandCap(PLAYER)}/${commandCap(PLAYER)}）</div>` +
+      `<div style="color:#9ab;font-size:12px;">命令しなかった領土は手番終了時に自動でATP+${AUTO_ATP_INC}（筋肥大なし）。アイテムは命令を消費しません。</div>` +
       `<button class="act" disabled>ATP増加</button>` +
       `<button disabled>シナプス移送</button>` +
       `<button disabled>ATP移送</button>` +
       `<button disabled>侵略</button>` +
-      `<button disabled>探索</button>` +
-      `<button disabled>なし</button>`;
+      `<button disabled>探索</button>`;
+    return;
+  }
+  // 領土を未選択のあいだも行動ボタンは並べておく（すべて無効。領土を選ぶと有効化）
+  if (selTerr == null) {
+    el.innerHTML =
+      `<div class="hd">命令 残り${cmdLeft} / ${commandCap(PLAYER)}</div>` +
+      `<button class="act" disabled>ATP増加</button>` +
+      `<button disabled>シナプス移送</button>` +
+      `<button disabled>ATP移送</button>` +
+      `<button disabled>侵略</button>` +
+      `<button disabled>探索</button>`;
     return;
   }
   const s = terr[selTerr];
@@ -1622,13 +1768,12 @@ function renderPanel() {
     const canAtpMv  = s.atp >= 1 && adj[selTerr].some(n => terr[n].owner === PLAYER && terr[n].atp < atpCap(terr[n]));
     const canInvade = s.atp >= ATP_INVADE_COST && adj[selTerr].some(n => terr[n].owner !== PLAYER);
     el.innerHTML =
-      `<div class="hd">${s.name}（シナプス${s.troops}/${troopCap(s)}／筋繊維${s.koku}／ATP${s.atp}/${atpCap(s)}）</div>` +
+      `<div class="hd">${s.name}（シナプス${s.troops}/${troopCap(s)}／筋繊維${s.koku}／ATP${s.atp}/${atpCap(s)}）<span style="float:right;color:#ffd400;">命令 残り${cmdLeft}</span></div>` +
       `<button class="act" onclick="chooseATP()">ATP増加</button>` +
       `<button onclick="chooseMode('move')" ${canMove ? '' : 'disabled'}>シナプス移送</button>` +
       `<button onclick="chooseMode('moveAtp')" ${canAtpMv ? '' : 'disabled'}>ATP移送</button>` +
       `<button onclick="chooseMode('invade')" ${canInvade ? '' : 'disabled'}>侵略</button>` +
       `<button onclick="chooseSearch()">探索</button>` +
-      `<button onclick="chooseSkip()">なし</button>` +
       `<button class="warn" onclick="cancelSel()">選択解除</button>` +
       (() => { const br = bridgeNeighbors(selTerr); return br.length
         ? `<div style="color:#fc6;font-size:11px;margin-top:4px;">⇔ ブリッジ：${br.map(n => `${terr[n].name}（${MAPS[terr[n].mapId].name}）`).join('・')} へ渡れます</div>` : ''; })() +
@@ -1704,9 +1849,9 @@ function chooseItem(id) {
 }
 
 // パネル操作（onclickから呼ぶのでグローバル関数）
-function chooseATP() { actATP(terr[selTerr], false); playerDidSomething = true; selTerr = null; mode = null; targetId = null; render(); }
-function chooseSearch() { actSearch(terr[selTerr]); playerDidSomething = true; selTerr = null; mode = null; targetId = null; render(); }
-function chooseSkip() { const t = terr[selTerr]; t.actedThisTurn = true; log('', `  ${t.name}: なし`); selTerr = null; mode = null; render(); }
+function chooseATP() { if (!hasCmd()) return; actATP(terr[selTerr], false); spendCmd(); playerDidSomething = true; selTerr = null; mode = null; targetId = null; render(); }
+function chooseSearch() { if (!hasCmd()) return; actSearch(terr[selTerr]); spendCmd(); playerDidSomething = true; selTerr = null; mode = null; targetId = null; render(); }
+function hasCmd() { if (cmdLeft > 0) return true; setStatus('この手番の命令回数を使い切りました。'); return false; }
 function chooseMode(m) { mode = m; targetId = null; render(); }
 function chooseTargetById(id) { if (mode && selTerr) { targetId = id; amount = maxAmount(); render(); } }   // ブリッジ先選択
 function backToMenu() { mode = null; targetId = null; render(); }
@@ -1719,6 +1864,7 @@ function setAmount(v) {
   const o = document.getElementById('outcome'); if (o) o.innerHTML = outcomeHtml();
 }
 function confirmAmount() {
+  if (!hasCmd()) return;
   const s = terr[selTerr], d = terr[targetId];
   if (mode === 'move') {
     if (moveCost(amount) > s.atp) { setStatus('ATPが足りません。'); return; }
@@ -1728,6 +1874,7 @@ function confirmAmount() {
     if (invadeCost(amount) > s.atp) { setStatus('ATPが足りません。'); return; }
     actInvade(s, d, amount);
   }
+  spendCmd();
   playerDidSomething = true;
   selTerr = null; mode = null; targetId = null;
   if (checkWin()) return;   // 占領で勝利条件を満たしたら即時に勝敗確定
@@ -1793,7 +1940,7 @@ function serializeState() {
     seed: usedSeed, rngState,                       // ← PRNG内部状態も保存＝ロード後も決定論的
     mapId: activeMapId, mode: currentMode, player: PLAYER,   // ← マップ/モード/操作勢力も保存
     activeMaps: [...activeMaps], viewMap,                    // ← キャンペーンの参加マップ/表示タブ
-    opts: { ...opts }, idx, totalTurns, emptyStreak,
+    opts: { ...opts }, idx, totalTurns, emptyStreak, cmdLeft,
     gameOver, ended, playerDidSomething,
     inventory, reveals, noRecoverNext, plasticity,  // ← fog/アイテム状態
     terr, logEntries,
@@ -1846,6 +1993,7 @@ function applyLoadedState(s) {
   inventory = s.inventory || {}; reveals = s.reveals || {}; noRecoverNext = s.noRecoverNext || {}; plasticity = s.plasticity || {};
   pendingItemId = null; showItems = false;
   terr = s.terr;
+  cmdLeft = (typeof s.cmdLeft === 'number') ? s.cmdLeft : CMD_BASE;   // 旧セーブは基本値で復帰
   adj = {};
   for (const d of TERRITORY_DEF) adj[d.id] = [];
   for (const [a, b] of ADJ_PAIRS) { adj[a].push(b); adj[b].push(a); }
@@ -1872,29 +2020,12 @@ function applyLoadedState(s) {
 document.getElementById('endBtn').addEventListener('click', () => {
   if (gameOver || current() !== PLAYER) return;
   selTerr = null; mode = null; targetId = null; showItems = false; pendingItemId = null;
-  // 未行動の自領土には自動で「ATP増加」を実行してから手番終了
-  const idle = Object.values(terr).filter(t => t.owner === PLAYER && !t.actedThisTurn);
-  if (idle.length) {
-    log('', `【自動】未行動の${idle.length}領土にATP増加(+${AUTO_ATP_INC}固定)を実行`);
-    for (const t of idle) actATP(t, true);
-    playerDidSomething = true;
-  }
+  autoFillIdle(PLAYER);   // 命令しなかった領土は自動でATP+1
   finishTurn(playerDidSomething);
 });
 document.getElementById('dlBtn').addEventListener('click', downloadLog);
 document.getElementById('resetBtn').addEventListener('click', () => initGame(currentMode));
 document.getElementById('itemBtn').addEventListener('click', openItems);
-// 一括アクション：未行動の全自領土に同じ行動をまとめて実行
-function bulkAction(kind) {
-  if (gameOver || current() !== PLAYER) return;
-  const idle = Object.values(terr).filter(t => t.owner === PLAYER && !t.actedThisTurn);
-  if (!idle.length) { setStatus('未行動の自領土がありません。'); return; }
-  log('', `【一括】未行動${idle.length}領土に ${kind === 'atp' ? 'ATP増加' : '探索'} を実行`);
-  for (const t of idle) { if (kind === 'atp') actATP(t, false); else actSearch(t); }
-  playerDidSomething = true; selTerr = null; mode = null; showItems = false; pendingItemId = null; render();
-}
-document.getElementById('bulkAtpBtn').addEventListener('click', () => bulkAction('atp'));
-document.getElementById('bulkSearchBtn').addEventListener('click', () => bulkAction('search'));
 document.getElementById('saveBtn').addEventListener('click', saveGame);
 document.getElementById('loadSlotBtn').addEventListener('click', loadFromSlot);
 document.getElementById('titleLoadBtn').addEventListener('click', () => document.getElementById('loadInput').click());
@@ -1902,7 +2033,6 @@ document.getElementById('titleLoadBtn').addEventListener('click', () => document
 function openHelp() { document.getElementById('helpOverlay').style.display = 'flex'; }
 function closeHelp() { document.getElementById('helpOverlay').style.display = 'none'; }
 document.getElementById('helpBtn').addEventListener('click', openHelp);
-document.getElementById('titleHelpBtn').addEventListener('click', openHelp);
 document.getElementById('helpClose').addEventListener('click', closeHelp);
 document.getElementById('helpOverlay').addEventListener('click', e => { if (e.target.id === 'helpOverlay') closeHelp(); });
 document.getElementById('loadFileBtn').addEventListener('click', () => document.getElementById('loadInput').click());
@@ -1911,6 +2041,8 @@ document.getElementById('loadInput').addEventListener('change', (e) => { if (e.t
 /* ===== スタート画面 ====================================================== */
 function bindToggle(id, key) {
   const el = document.getElementById(id);
+  el.classList.toggle('on', opts[key]);
+  el.textContent = opts[key] ? 'ON' : 'OFF';
   el.addEventListener('click', () => {
     opts[key] = !opts[key];
     el.classList.toggle('on', opts[key]);
@@ -1919,7 +2051,13 @@ function bindToggle(id, key) {
 }
 bindToggle('tglEvents', 'events');
 bindToggle('tglPersona', 'personality');
-bindToggle('tglCampaign', 'campaign');
+// 設定画面（キャンペーンは常時ONのため項目なし）
+function openCfg() { document.getElementById('cfgOverlay').style.display = 'flex'; }
+function closeCfg() { document.getElementById('cfgOverlay').style.display = 'none'; }
+document.getElementById('titleCfgBtn').addEventListener('click', openCfg);
+document.getElementById('cfgClose').addEventListener('click', closeCfg);
+document.getElementById('cfgHelpBtn').addEventListener('click', openHelp);
+document.getElementById('cfgOverlay').addEventListener('click', e => { if (e.target.id === 'cfgOverlay') closeCfg(); });
 
 // 開戦 → モード選択画面へ（シードはここでランダム決定。内部PRNG/ログ/セーブ基盤は維持）
 document.getElementById('startBtn').addEventListener('click', () => {
