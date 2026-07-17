@@ -1,0 +1,1413 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>脳神経大戦・リアルタイム（信長の野望風プロトタイプ）</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0b1220; color: #e8eefc; font-family: system-ui, "Segoe UI", "Yu Gothic", sans-serif; }
+  #app { max-width: 1180px; margin: 0 auto; padding: 10px; }
+  h1 { font-size: 18px; margin: 4px 4px 8px; letter-spacing: 2px; color: #cfe0ff; }
+  h1 small { color: #7f9ad0; font-size: 11px; letter-spacing: 1px; }
+  #bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+  #bar button { background: #1b2a4a; color: #e8eefc; border: 1px solid #33507f; border-radius: 7px;
+    padding: 8px 12px; font-size: 14px; cursor: pointer; }
+  #bar button:hover { background: #24365c; }
+  #bar button.on { background: #2e6fae; border-color: #4a9fd8; color: #fff; }
+  #bar .sp { flex: 1 1 auto; }
+  .badge { font-size: 12px; padding: 4px 8px; border-radius: 6px; background: #12203a; border: 1px solid #263a60; }
+  #main { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+  #boardBox { position: relative; flex: 1 1 640px; min-width: 300px; }
+  canvas { width: 100%; height: auto; display: block; background: #0e1830; border: 1px solid #2a3e66; border-radius: 10px; touch-action: none; }
+  #side { flex: 0 0 300px; min-width: 260px; display: flex; flex-direction: column; gap: 8px; }
+  .panel { background: #101c34; border: 1px solid #26385c; border-radius: 10px; padding: 10px; }
+  .panel h2 { font-size: 13px; margin: 0 0 6px; color: #9fc0ff; letter-spacing: 1px;
+    display: flex; justify-content: space-between; align-items: center; }
+  .tglBtn { background: #1b2a4a; color: #9fb4d8; border: 1px solid #33507f; border-radius: 5px;
+    padding: 2px 8px; font-size: 11px; cursor: pointer; }
+  .tglBtn:hover { background: #24365c; }
+  #standings div { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+  #log { height: 230px; overflow-y: auto; font-size: 12px; line-height: 1.55; }
+  #log .cap { color: #ffd36e; }
+  #log .field { color: #ff9d9d; }
+  #log .lost { color: #ff7676; }
+  #log .info { color: #9fb4d8; }
+  #log .item { color: #a0e0c0; }
+  #log .recon { color: #cbb0ff; }
+  #sendPanel { position: absolute; z-index: 20; background: #0f1d38; border: 1px solid #3a5a92;
+    border-radius: 10px; padding: 10px 12px; width: 224px; box-shadow: 0 8px 24px rgba(0,0,0,.5); display: none; }
+  #sendPanel .t { font-size: 13px; margin-bottom: 6px; color: #cfe0ff; }
+  #sendPanel input[type=range] { width: 100%; }
+  #sendPanel .row { display: flex; justify-content: space-between; align-items: center; margin: 4px 0; font-size: 13px; }
+  #sendPanel button { border: none; border-radius: 7px; padding: 7px 10px; font-size: 13px; cursor: pointer; margin-top: 4px; }
+  #sendGo { background: #2e8f5a; color: #fff; }
+  #sendCancel { background: #5a2e2e; color: #fff; }
+  #result { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(6,12,24,.82); z-index: 30; border-radius: 10px; }
+  #result .box { text-align: center; }
+  #result h2 { font-size: 30px; margin: 0 0 12px; text-shadow: 0 0 18px currentColor; }
+  #result button { background: #2e6fae; color: #fff; border: none; border-radius: 8px; padding: 10px 22px; font-size: 15px; cursor: pointer; }
+  #help { font-size: 12px; color: #9fb4d8; line-height: 1.6; }
+  #help b { color: #cfe0ff; }
+  #cmdBody { font-size: 12px; }
+  #cmdBody .stat { color: #cfe0ff; margin-bottom: 6px; }
+  #cmdBody .grp { margin: 7px 0 3px; color: #9fc0ff; font-size: 11px; }
+  #cmdBody button { background: #1b2a4a; color: #e8eefc; border: 1px solid #33507f; border-radius: 6px;
+    padding: 5px 8px; font-size: 12px; cursor: pointer; margin: 2px 3px 2px 0; }
+  #cmdBody button:hover { background: #24365c; }
+  #cmdBody button.on { background: #2e6fae; border-color: #4a9fd8; }
+  #cmdBody button.item { background: #2a3f6a; }
+  #cmdBody button:disabled { opacity: .4; cursor: default; }
+  #zoomCtl { position: absolute; right: 8px; bottom: 8px; z-index: 15; display: flex; align-items: center; gap: 6px;
+    background: rgba(10,20,40,.85); border: 1px solid #2a3e66; border-radius: 8px; padding: 4px 8px; }
+  #zoomCtl button { background: #1b2a4a; color: #e8eefc; border: 1px solid #33507f; border-radius: 6px;
+    padding: 4px 8px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  #zoomCtl button:hover { background: #24365c; }
+  #zoomCtl input[type=range] { width: 110px; }
+  #eventBanner { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 25;
+    background: rgba(10,20,40,.94); border: 1px solid #3a5a92; border-radius: 8px; padding: 8px 16px;
+    font-size: 13px; color: #ffe0a0; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+  #encPanel { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(6,12,24,.7); z-index: 28; border-radius: 10px; }
+  #encPanel .box { background: #12203a; border: 1px solid #4a6aa0; border-radius: 12px; padding: 18px 24px; text-align: center; }
+  #encPanel button { border: none; border-radius: 8px; padding: 9px 16px; font-size: 14px; color: #fff; cursor: pointer; margin: 0 5px; }
+  .screen { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
+    background: rgba(4,9,20,.96); overflow: hidden; }
+  #menuFx { position: absolute; inset: 0; width: 100%; height: 100%; border: none; border-radius: 0; background: transparent; }
+  .screen .box { background: rgba(10,18,38,.78); border: 1px solid rgba(74,200,255,.35); border-radius: 14px;
+    padding: 24px 28px; width: min(92vw, 480px); max-height: 88vh; overflow-y: auto; position: relative; z-index: 2;
+    box-shadow: 0 0 26px rgba(45,160,255,.22), inset 0 0 32px rgba(45,120,255,.07); }
+  .screen h2 { margin: 0 0 12px; font-size: 18px; color: #cfe0ff; letter-spacing: 2px; }
+  .mTitle { font-size: 34px; letter-spacing: 8px; color: #e6f9ff; text-align: center; margin-bottom: 4px;
+    text-shadow: 0 0 6px #6cf, 0 0 18px #39f, 0 0 42px #17e, 0 0 70px rgba(0,80,255,.6);
+    animation: neonFlicker 5s infinite; }
+  .mSub { font-size: 12px; color: #8fd0f0; text-align: center; letter-spacing: 2px; margin-bottom: 22px;
+    text-shadow: 0 0 8px rgba(90,190,255,.7); }
+  .mBtn { display: block; width: 100%; background: rgba(20,34,64,.85); color: #dff2ff; border: 1px solid rgba(74,200,255,.45);
+    border-radius: 9px; padding: 12px; font-size: 15px; cursor: pointer; margin: 8px 0; letter-spacing: 3px;
+    text-shadow: 0 0 7px rgba(120,220,255,.75); box-shadow: 0 0 10px rgba(45,200,255,.14), inset 0 0 9px rgba(45,200,255,.08);
+    transition: box-shadow .15s, border-color .15s; }
+  .mBtn:hover { background: rgba(30,48,86,.9); border-color: #66eaff; box-shadow: 0 0 18px rgba(60,220,255,.5), inset 0 0 12px rgba(60,220,255,.15); }
+  .mBtn.main { background: rgba(30,80,140,.85); border-color: #4ad2ff; box-shadow: 0 0 16px rgba(60,200,255,.4), inset 0 0 12px rgba(60,200,255,.15); }
+  .mBtn:disabled { opacity: .35; cursor: default; box-shadow: none; text-shadow: none; }
+  @keyframes neonFlicker {
+    0%, 100% { opacity: 1; }
+    90% { opacity: 1; } 91% { opacity: .65; } 92% { opacity: 1; }
+    95% { opacity: .85; } 96% { opacity: 1; }
+  }
+  .cfgRow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #1d2f52; }
+  .cfgRow .lb { font-size: 14px; color: #e8eefc; }
+  .cfgRow .ds, .ds { font-size: 11px; color: #8ba3cc; line-height: 1.5; }
+  .cfgRow input { background: #0e1830; color: #e8eefc; border: 1px solid #33507f; border-radius: 6px; padding: 7px 9px; font-size: 14px; }
+  #helpBody { font-size: 13px; color: #b9cbec; line-height: 1.7; }
+  #helpBody b { color: #cfe0ff; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>脳神経大戦・リアルタイム　<small>信長の野望風プロトタイプ ─ 戦略・筋繊維・ATP輸送・偵察・アイテム</small></h1>
+  <div id="bar">
+    <button id="pauseBtn">⏸ 一時停止</button>
+    <button id="spd1" class="spd on">×1</button>
+    <button id="spd2" class="spd">×2</button>
+    <button id="spd4" class="spd">×4</button>
+    <span class="badge" id="clock">00:00</span>
+    <span class="sp"></span>
+    <button id="saveBtn">セーブ</button>
+    <button id="logBtn">ログ保存</button>
+    <button id="resetBtn">最初から</button>
+    <button id="menuBtn">メニュー</button>
+  </div>
+  <div id="main">
+    <div id="boardBox">
+      <canvas id="cv" width="820" height="560"></canvas>
+      <div id="zoomCtl">
+        <button id="zoomOut" title="広域（縮小）">広域−</button>
+        <input type="range" id="zoomBar" min="60" max="250" value="100">
+        <button id="zoomIn" title="狭域（拡大）">狭域＋</button>
+      </div>
+      <div id="eventBanner"></div>
+      <div id="sendPanel">
+        <div class="t" id="sendTitle"></div>
+        <div id="sendSliders">
+          <div class="row"><span>シナプス</span><b id="sendSynVal">1</b></div>
+          <input type="range" id="sendSyn" min="0" max="1" value="1" oninput="updateSend()">
+          <div class="row"><span>ATP同送</span><b id="sendAtpVal">0</b></div>
+          <input type="range" id="sendAtp" min="0" max="1" value="0" oninput="updateSend()">
+        </div>
+        <div class="row"><span id="sendInfo" style="font-size:11px;color:#9fb4d8;"></span></div>
+        <div class="row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap;">
+          <button id="sendGo" onclick="confirmSend()">実行</button>
+          <button id="sendCancel" onclick="closeSend()">やめる</button>
+        </div>
+      </div>
+      <div id="encPanel"><div class="box">
+        <div id="encText" style="margin-bottom:10px;color:#ffd9a0;"></div>
+        <button onclick="encounterContinue()" style="background:#8f3a3a;">継続（野戦）</button>
+        <button onclick="encounterRetreat()" style="background:#3a5a8f;">撤退（兵−20%）</button>
+      </div></div>
+      <div id="result"><div class="box"><h2 id="resultText"></h2><br><button onclick="resetGame()">もう一度</button></div></div>
+    </div>
+    <div id="side">
+      <div class="panel" id="cmdPanel"><h2 id="cmdTitle">行動</h2><div id="cmdBody"></div></div>
+      <div class="panel"><h2>勢力 <button class="tglBtn" id="stToggle">隠す</button></h2><div id="standings"></div></div>
+      <div class="panel"><h2>戦況ログ <button class="tglBtn" id="logToggle">隠す</button></h2><div id="log"></div></div>
+    </div>
+  </div>
+</div>
+<div class="screen" id="menuScreen"><canvas id="menuFx"></canvas><div class="box">
+  <div class="mTitle">脳神経大戦</div>
+  <div class="mSub">リアルタイム ─ 信長の野望風プロトタイプ</div>
+  <button class="mBtn main" id="menuStart">開 始</button>
+  <button class="mBtn" id="menuContinue" style="display:none;">つづける</button>
+  <button class="mBtn" id="menuLoad">ロード</button>
+  <button class="mBtn" id="menuCfg">設定</button>
+  <button class="mBtn" id="menuHelp">遊びかた</button>
+  <div class="ds" id="menuNote" style="text-align:center;margin-top:8px;"></div>
+</div></div>
+<div class="screen" id="cfgScreen"><div class="box">
+  <h2>設定</h2>
+  <div class="cfgRow">
+    <div><div class="lb">シード指定</div><div class="ds">空欄でランダム。同じ数値なら同じ展開を再現できます</div></div>
+    <input type="number" id="seedInput" placeholder="ランダム" style="width:120px;">
+  </div>
+  <div class="ds" style="margin-top:10px;">その他の項目（災厄イベント・性格など）はターン制版と同じ枠として今後追加予定。</div>
+  <div style="text-align:center;margin-top:14px;"><button class="mBtn" id="cfgClose" style="width:auto;padding:10px 26px;display:inline-block;">戻る</button></div>
+</div></div>
+<div class="screen" id="helpScreen"><div class="box">
+  <h2>遊びかた</h2>
+  <div id="helpBody">
+    <b>自分（青）の拠点をタップ</b>→右の「行動」パネルからコマンドを選ぶ。<br>
+    <b>侵略/偵察/移送</b>：行動を選んでから対象の隣接拠点をタップし、送るシナプス（兵）とATPを決めて実行。<br>
+    <b>戦略</b>：拠点ごとに成長の重点（シナプス/ATP/筋繊維/バランス）を切り替える。<br>
+    <b>筋繊維</b>は積み上げで増え、シナプス/ATPの上限と増強効果がUPする。<br>
+    <b>fog（霧）</b>：他勢力の拠点の中身は見えない。偵察で一時可視化（未占領地は必ず成功）。偵察は補給が軽い。<br>
+    <b>探索</b>でアイテムを入手。アイテムは選ぶと効果説明が出る。<br>
+    進軍にはATPの同送（補給）が必要。籠城側は守備有利。占領すると残ATPも奪える。<br>
+    <b>勝利条件</b>：全拠点占領／長期膠着・時間切れは最多拠点の判定勝ち。<br>
+    <b>セーブ/ロード</b>：上部バーの「セーブ」でいつでも保存、メニューの「ロード」で再開。<br>
+    <b>マップ操作</b>：右下の広域−／狭域＋ボタンとバーで拡大縮小。PCはマウスホイール、スマホは2本指ピンチでも拡縮でき、ドラッグ（スワイプ）で表示位置を移動。
+  </div>
+  <div style="text-align:center;margin-top:14px;"><button class="mBtn" id="helpClose" style="width:auto;padding:10px 26px;display:inline-block;">戻る</button></div>
+</div></div>
+<script>
+/* =====================================================================
+   脳神経大戦・リアルタイム版 プロトタイプ v3（戦略/筋繊維/ATP輸送/偵察/アイテム/fog/遭遇/メニュー/セーブ）
+   - 固定タイムステップ step(dt) ＋ requestAnimationFrame 描画（分離）
+   - 決定論：mulberry32 シード乱数（セーブ/ロードでrngStateも保存）
+   - 詳細ログ：G.rawLog（機械可読・イベント＋定期SNAPSHOT＋CPU_REASON/CPU_STRAT/CPU_VIEW）
+   - CPU対称化済み：CPUもfog下で記憶(G.know)＋推定(est)で判断し、偵察/探索/アイテムを使用
+   - UI：行動→対象→数量のコマンドフロー。パネルは行動/勢力/戦況ログ（後2者はトグル）
+   ===================================================================== */
+
+// ---- 乱数（シード付き） ----
+let rngState = 0;
+function seed(n) { rngState = n >>> 0; }
+function rng() { rngState |= 0; rngState = (rngState + 0x6D2B79F5) | 0;
+  let t = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+
+// ---- パラメータ ----
+const MARCH_SPEED = 58;
+const K_SIEGE     = 0.24;
+const SIEGE_DEF   = 1.15;
+const STAGNATION_END = 180;
+const MAX_GAME    = 900;    // ハード時間上限。取り合いが続いても必ず判定勝ち
+const CPU_INTERVAL= 1.5;
+const SUBSTEP     = 0.03;
+const MIN_KEEP    = 1;
+
+const ATP_PER_SYN = 0.45;
+const ATP_PER_DIST= 0.012;
+const RECON_UPKEEP= 0.35;   // 偵察は身軽（補給要求を軽減）
+function upkeep(troops, len, kind) { return (troops * ATP_PER_SYN + len * ATP_PER_DIST) * (kind === 'recon' ? RECON_UPKEEP : 1); }
+
+const BASE_SYN_GROW = 0.16;
+const BASE_ATP_GROW = 0.24;
+const BASE_FIB_GROW = 0.03;
+const FIB_MAX     = 6;
+const FIB_SYN_CAP = 2.0;
+const FIB_ATP_CAP = 1.5;
+function stratW(s) {
+  if (s === 'syn')   return { s: 1, a: 0, f: 0 };
+  if (s === 'atp')   return { s: 0, a: 1, f: 0 };
+  if (s === 'fiber') return { s: 0, a: 0, f: 1 };
+  return { s: 0.3, a: 0.3, f: 0.3 };
+}
+function synCap(n) { return Math.round(n.baseSynCap + (n.fiber - 1) * FIB_SYN_CAP); }
+function atpCap(n) { return Math.round(n.baseAtpCap + (n.fiber - 1) * FIB_ATP_CAP); }
+function enhMult(n) { return 1 + (n.fiber - 1) * 0.2; }
+
+const REVEAL_DUR   = 18;
+const RECON_BASE_P = 0.62;
+const RECON_FRESH  = 18;   // CPU: これより情報が古い敵拠点は攻撃前に偵察したい
+const RECON_RETRY  = 15;   // CPU: 偵察の再試行間隔
+const STALE_ATTACK = 40;   // CPU: 偵察済みでも情報がこれ以上古ければ推定で攻める
+const EST_GROW     = 0.6;  // CPU: 記憶からの成長推定係数（実成長率に対する割合）
+const SEARCH_SYN_N = 3, SEARCH_ATP_N = 4, SEARCH_P_N = 0.72;
+const SEARCH_SYN_R = 5, SEARCH_ATP_R = 7, SEARCH_P_R = 0.42;
+
+const PLASTIC_GROW = 1.15;
+const TRAIN_BONUS  = 1.15;
+const MYELIN_SPEED = 1.35;
+const BOOST_DUR    = 20, BOOST_MULT = 2.0;
+
+const FACTIONS = {
+  VII: { name: 'VII 顔面神経', color: '#3aa0ff', cpu: false },
+  V:   { name: 'V 三叉神経',   color: '#ff5a5a', cpu: true },
+  XII: { name: 'XII 舌下神経', color: '#54d17a', cpu: true },
+};
+const NEUTRAL_COLOR = '#8a93a8';
+const PLAYER = 'VII';
+
+const NODE_DEF = [
+  { id: 'frontalis',  name: '前頭筋',     x: 150, y: 80,  owner: 'VII', g: 10, baseSynCap: 16, baseAtpCap: 12 },
+  { id: 'orbOculi',   name: '眼輪筋',     x: 110, y: 215, owner: 'VII', g: 10, baseSynCap: 15, baseAtpCap: 12 },
+  { id: 'zygomatic',  name: '頬骨筋',     x: 255, y: 330, owner: null,  g: 5,  baseSynCap: 12, baseAtpCap: 10 },
+  { id: 'platysma',   name: '広頸筋',     x: 150, y: 470, owner: null,  g: 5,  baseSynCap: 12, baseAtpCap: 10 },
+  { id: 'orbOris',    name: '口輪筋',     x: 405, y: 285, owner: null,  g: 6,  baseSynCap: 14, baseAtpCap: 11 },
+  { id: 'mentalis',   name: 'オトガイ筋', x: 370, y: 460, owner: null,  g: 5,  baseSynCap: 12, baseAtpCap: 10 },
+  { id: 'temporalis', name: '側頭筋',     x: 680, y: 150, owner: 'V',   g: 10, baseSynCap: 14, baseAtpCap: 12 },
+  { id: 'masseter',   name: '咬筋',       x: 630, y: 325, owner: 'V',   g: 10, baseSynCap: 16, baseAtpCap: 13 },
+  { id: 'tongue',     name: '舌筋',       x: 520, y: 470, owner: 'XII', g: 10, baseSynCap: 16, baseAtpCap: 13 },
+  { id: 'mylohyoid',  name: '顎舌骨筋',   x: 665, y: 485, owner: 'XII', g: 9,  baseSynCap: 14, baseAtpCap: 12 },
+];
+const EDGE_DEF = [
+  ['frontalis', 'orbOculi'], ['frontalis', 'temporalis'],
+  ['orbOculi', 'zygomatic'], ['orbOculi', 'platysma'],
+  ['zygomatic', 'platysma'], ['zygomatic', 'orbOris'],
+  ['platysma', 'mentalis'], ['orbOris', 'mentalis'],
+  ['orbOris', 'temporalis'], ['orbOris', 'masseter'],
+  ['mentalis', 'tongue'], ['masseter', 'temporalis'],
+  ['masseter', 'tongue'], ['masseter', 'mylohyoid'],
+  ['tongue', 'mylohyoid'], ['tongue', 'mentalis'],
+];
+
+const ITEMS = {
+  adrenaline: { name: 'アドレナリン', icon: '⚡', cat: 'enhance', rare: false, target: 'own',
+    desc: '自拠点の成長を一定時間×2', apply(o, id) { G.nodes[id].boostT = BOOST_DUR; } },
+  hypertrophy:{ name: '筋肥大促進', icon: '💪', cat: 'enhance', rare: true, target: 'own',
+    desc: '自拠点の筋繊維+1（上限/増強UP）', apply(o, id) { const n = G.nodes[id]; n.fiber = Math.min(FIB_MAX, n.fiber + 1); } },
+  ischemia:  { name: '虚血', icon: '🩸', cat: 'disrupt', rare: false, target: 'enemyNode',
+    desc: '敵拠点のATPを半減', apply(o, id) { G.nodes[id].atp *= 0.5; } },
+  fatigue:   { name: '神経疲労', icon: '😵', cat: 'disrupt', rare: false, target: 'enemyNode',
+    desc: '敵拠点のシナプスを3割減', apply(o, id) { const n = G.nodes[id]; n.g = Math.max(1, n.g * 0.7); } },
+  revolt:    { name: '謀反誘発', icon: '🔥', cat: 'disrupt', rare: true, target: 'enemyNode',
+    desc: '弱い敵拠点を離反させ中立化（成功率は相手が弱いほど高い）',
+    apply(o, id, log, mult) { const n = G.nodes[id]; const p = Math.min(0.9, (0.5 * (mult || 1)) * (10 / (n.g + 5)));
+      if (rng() < p) { n.owner = null; n.g = Math.max(1, Math.round(n.g * 0.5)); n.siege = null; n.strat = 'balance';
+        log.push(`謀反成功：${n.name} が離反し中立化`); markCapture(); }
+      else log.push(`謀反失敗：${n.name}（成功率${Math.round(p * 100)}%）`); } },
+  mri:       { name: 'MRI診断', icon: '🧲', cat: 'recon', rare: true, target: 'enemyFaction',
+    desc: '対象勢力の全拠点を一定時間可視化', apply(o, id) { const who = G.nodes[id].owner;
+      for (const nid in G.nodes) if (G.nodes[nid].owner === who) reveal(o, nid, REVEAL_DUR * 1.5); } },
+  jcs:       { name: '全体把握', icon: '📋', cat: 'recon', rare: false, target: 'none',
+    desc: '全拠点を短時間だけ可視化', apply(o) { for (const nid in G.nodes) reveal(o, nid, REVEAL_DUR * 0.5); } },
+  myelin:    { name: '髄鞘化', icon: '🧬', cat: 'passive', rare: false, target: null,
+    desc: '所持中：自軍の進軍が速い' },
+  plasticity:{ name: '神経可塑性', icon: '🌱', cat: 'passive', rare: true, target: null,
+    desc: '所持中：全拠点の成長が上昇' },
+  training:  { name: '反復訓練', icon: '🎯', cat: 'passive', rare: false, target: null,
+    desc: '所持中：偵察/探索の成功率・アイテム効果UP' },
+  evade:     { name: '撤退令', icon: '🏳', cat: 'passive', rare: false, target: null,
+    desc: '所持中：進軍中に敵と遭遇したら自動で無傷撤退（1回で消費）' },
+};
+const COMMON_ITEMS = Object.keys(ITEMS).filter(k => !ITEMS[k].rare);
+const RARE_ITEMS   = Object.keys(ITEMS).filter(k => ITEMS[k].rare);
+
+let G = null;
+let armyId = 0;
+function initState(seedVal) {
+  seed(seedVal !== undefined ? seedVal : (Math.random() * 4294967296) >>> 0);
+  const nodes = {};
+  for (const d of NODE_DEF) nodes[d.id] = { ...d, g0: d.g, fiber: 1, strat: 'balance', atp: d.baseAtpCap, boostT: 0, siege: null };
+  const adj = {};
+  for (const d of NODE_DEF) adj[d.id] = [];
+  const edges = [];
+  for (const [a, b] of EDGE_DEF) {
+    adj[a].push(b); adj[b].push(a);
+    edges.push({ a, b, len: Math.hypot(nodes[a].x - nodes[b].x, nodes[a].y - nodes[b].y) });
+  }
+  armyId = 0;
+  G = {
+    nodes, adj, edges, armies: [], flashes: [],
+    time: 0, over: false, winner: null, log: [], rawLog: [], nextSnap: 0,
+    cpuTimer: {}, lastGain: {}, lastCapture: 0, autoAll: false,
+    reveals: {}, inv: {}, encounter: null,
+    know: {}, lastRecon: {}, cpuItemT: {}, cpuSearchT: {}, lastNoact: {},
+  };
+  for (const f in FACTIONS) { G.cpuTimer[f] = rng() * CPU_INTERVAL; G.lastGain[f] = 0; G.reveals[f] = {}; G.inv[f] = {};
+    G.know[f] = {}; G.lastRecon[f] = {}; G.cpuItemT[f] = 0; G.cpuSearchT[f] = 0; G.lastNoact[f] = -99; }
+  logInit();
+}
+function edgeLen(a, b) {
+  for (const e of G.edges) if ((e.a === a && e.b === b) || (e.a === b && e.b === a)) return e.len;
+  return Math.hypot(G.nodes[a].x - G.nodes[b].x, G.nodes[a].y - G.nodes[b].y);
+}
+function fmtClock(t) { const s = Math.floor(t); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+function shortName(f) { return f ? FACTIONS[f].name.split(' ')[0] : '中立'; }
+
+function logMsg(cls, msg) { G.log.unshift({ cls, msg: `[${fmtClock(G.time)}] ${msg}` }); if (G.log.length > 200) G.log.pop(); }
+function logRaw(msg) { G.rawLog.push(`[${G.time.toFixed(1)}] ${msg}`); }
+function ev(cls, human, raw) { logMsg(cls, human); logRaw(raw !== undefined ? raw : human); }
+function logInit() {
+  logRaw('=== 脳神経大戦・リアルタイム v2 ログ ===');
+  logRaw(`PARAMS: ${JSON.stringify({ MARCH_SPEED, K_SIEGE, SIEGE_DEF, STAGNATION_END, MAX_GAME, BASE_SYN_GROW, BASE_ATP_GROW, BASE_FIB_GROW, FIB_MAX, ATP_PER_SYN, ATP_PER_DIST, RECON_UPKEEP, REVEAL_DUR, RECON_BASE_P, RECON_FRESH, RECON_RETRY, STALE_ATTACK, EST_GROW })}`);
+  snapshot(true);
+}
+function snapshot(force) {
+  const s = { t: +G.time.toFixed(1), nodes: {}, armies: G.armies.length, inv: {} };
+  for (const id in G.nodes) { const n = G.nodes[id];
+    s.nodes[id] = { own: n.owner, g: +n.g.toFixed(1), atp: +n.atp.toFixed(1), fib: +n.fiber.toFixed(2), st: n.strat, siege: n.siege ? { o: n.siege.owner, t: +n.siege.troops.toFixed(1) } : null }; }
+  for (const f in G.inv) { const c = Object.entries(G.inv[f]).filter(([k, v]) => v > 0); if (c.length) s.inv[f] = Object.fromEntries(c); }
+  logRaw('SNAPSHOT ' + JSON.stringify(s));
+  if (force) G.nextSnap = G.time + 8;
+}
+function buildLogText() {
+  return G.rawLog.join('\n') + '\nEND ' + JSON.stringify({ over: G.over, winner: G.winner, time: +G.time.toFixed(1),
+    nodes: Object.fromEntries(Object.keys(FACTIONS).map(f => [f, factionNodeCount(f)])) }) + '\n';
+}
+
+function reveal(viewer, nodeId, dur) { G.reveals[viewer][nodeId] = Math.max(G.reveals[viewer][nodeId] || 0, G.time + dur); }
+function visible(viewer, nodeId) {
+  const n = G.nodes[nodeId];
+  if (n.owner === viewer) return true;
+  if (n.siege && n.siege.owner === viewer) return true;   // 自軍が包囲中の拠点は中身が見える
+  return (G.reveals[viewer][nodeId] || 0) > G.time;
+}
+/* ---- 認識（fog下の記憶と推定）。CPUもプレイヤーと同じ視界ルールで判断する ---- */
+function perceive(f) {
+  for (const id in G.nodes) if (visible(f, id)) {
+    const n = G.nodes[id];
+    G.know[f][id] = { g: n.g, atp: n.atp, fiber: n.fiber, owner: n.owner, t: G.time };
+  }
+}
+function est(f, id) {
+  const n = G.nodes[id];
+  if (visible(f, id)) return { g: n.g, atp: n.atp, fiber: n.fiber, age: 0, src: 'visible' };
+  const k = G.know[f][id];
+  if (n.owner === null) {   // 中立は成長しない＝初期兵力（公開情報）か記憶がそのまま使える
+    return k ? { g: k.g, atp: k.atp, fiber: k.fiber, age: G.time - k.t, src: 'memory' }
+             : { g: n.g0, atp: n.baseAtpCap * 0.5, fiber: 1, age: Infinity, src: 'initial' };
+  }
+  if (k) {
+    const age = G.time - k.t;
+    const capG = n.baseSynCap + ((k.fiber || 1) - 1) * FIB_SYN_CAP;
+    return { g: Math.min(capG, k.g + BASE_SYN_GROW * EST_GROW * age), atp: k.atp, fiber: k.fiber, age, src: 'memory' };
+  }
+  return { g: n.baseSynCap * 0.6, atp: n.baseAtpCap * 0.5, fiber: 1.5, age: Infinity, src: 'guess' };
+}
+
+function hasItem(f, id) { return (G.inv[f] && G.inv[f][id]) > 0; }
+function growMult(f) { return hasItem(f, 'plasticity') ? PLASTIC_GROW : 1; }
+function successMult(f) { return hasItem(f, 'training') ? TRAIN_BONUS : 1; }
+function speedMultOf(f) { return hasItem(f, 'myelin') ? MYELIN_SPEED : 1; }
+function addItem(f, id) { G.inv[f][id] = (G.inv[f][id] || 0) + 1; }
+function useItemCount(f, id) { if (G.inv[f][id] > 0) G.inv[f][id]--; }
+
+function marchCap(fromId, toId) {
+  const from = G.nodes[fromId], len = edgeLen(fromId, toId);
+  let n = Math.floor(from.g) - MIN_KEEP;
+  while (n >= 1 && upkeep(n, len) > from.atp) n--;
+  return Math.max(0, n);
+}
+function dispatch(owner, fromId, toId, troops, atpLoad, kind) {
+  const from = G.nodes[fromId];
+  if (!from || from.owner !== owner || !G.adj[fromId].includes(toId)) return false;
+  const len = edgeLen(fromId, toId);
+  troops = Math.min(Math.floor(troops), Math.floor(from.g) - MIN_KEEP);
+  if (troops < 1) return false;
+  const need = upkeep(troops, len, kind);
+  atpLoad = Math.min(Math.max(atpLoad, need), from.atp);
+  if (atpLoad < need - 1e-6) return false;
+  from.g -= troops; from.atp -= atpLoad;
+  G.armies.push({ id: ++armyId, owner, from: fromId, to: toId, troops, atp: atpLoad, upkeep: need, pos: 0, len, kind: kind || 'march' });
+  const k = kind === 'recon' ? '偵察' : '出陣';
+  logRaw(`${k}: ${shortName(owner)} ${G.nodes[fromId].name}→${G.nodes[toId].name} 兵${troops} ATP${atpLoad.toFixed(1)}(補給${need.toFixed(1)})`);
+  return true;
+}
+
+function step(realDt) {
+  if (G.over || G.encounter) return;
+  let t = Math.min(0.1, realDt);
+  while (t > 0 && !G.encounter) { const d = Math.min(SUBSTEP, t); subStep(d); t -= d; if (G.over) return; }
+}
+function subStep(dt) {
+  if (G.encounter) return;
+  G.time += dt;
+  economy(dt);
+  decayReveals();
+  moveArmies(dt);
+  resolveFieldBattles();
+  resolveArrivals();
+  resolveSieges(dt);
+  cpuTick(dt);
+  decayFlashes(dt);
+  if (G.time >= G.nextSnap) snapshot(true);
+  checkWin();
+}
+function economy(dt) {
+  for (const id in G.nodes) {
+    const n = G.nodes[id];
+    if (!n.owner) continue;
+    const w = stratW(n.strat);
+    const gm = growMult(n.owner) * (n.boostT > 0 ? BOOST_MULT : 1);
+    if (n.boostT > 0) n.boostT = Math.max(0, n.boostT - dt);
+    if (!n.siege) n.g = Math.min(synCap(n), n.g + BASE_SYN_GROW * w.s * enhMult(n) * gm * dt);
+    n.atp = Math.min(atpCap(n), n.atp + BASE_ATP_GROW * w.a * enhMult(n) * gm * dt);
+    n.fiber = Math.min(FIB_MAX, n.fiber + BASE_FIB_GROW * w.f * gm * dt);
+  }
+}
+function decayReveals() { for (const f in G.reveals) for (const id in G.reveals[f]) if (G.reveals[f][id] <= G.time) delete G.reveals[f][id]; }
+function moveArmies(dt) { for (const a of G.armies) if (!a.frozen) a.pos += (MARCH_SPEED * speedMultOf(a.owner) * dt) / a.len; }
+
+function resolveFieldBattles() {
+  const arr = G.armies;
+  for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) {
+    const a = arr[i], b = arr[j];
+    if (a.kind !== 'march' || b.kind !== 'march') continue;
+    if (a.owner === b.owner || a.frozen || b.frozen) continue;
+    if (a.from === b.to && a.to === b.from && a.pos + b.pos >= 1) {
+      // CPU（またはautoAll時の全軍）の撤退令：弱い側が所持していれば無傷離脱
+      const weaker = a.troops < b.troops ? a : (b.troops < a.troops ? b : null);
+      if (weaker && (weaker.owner !== PLAYER || G.autoAll) && (G.inv[weaker.owner].evade || 0) > 0) {
+        useItemCount(weaker.owner, 'evade'); retreatArmy(weaker, 1.0);
+        logRaw(`EVADE ${shortName(weaker.owner)} auto`);
+        bannerIf([a.owner, b.owner], `🏳 ${shortName(weaker.owner)}軍が撤退令で離脱`);
+        G.armies = G.armies.filter(x => x.troops > 0); return;
+      }
+      const pArmy = a.owner === PLAYER ? a : (b.owner === PLAYER ? b : null);
+      if (pArmy && !G.autoAll) {
+        if ((G.inv[PLAYER].evade || 0) > 0) {
+          useItemCount(PLAYER, 'evade'); retreatArmy(pArmy, 1.0);
+          ev('field', `遭遇回避：${ITEMS.evade.icon}撤退令で無傷離脱`, `EVADE ${shortName(pArmy.owner)}`);
+          showBanner('🏳 撤退令で遭遇を無傷回避'); G.armies = G.armies.filter(x => x.troops > 0); return;
+        }
+        G.encounter = { player: pArmy, enemy: pArmy === a ? b : a };
+        a.frozen = b.frozen = true;
+        logRaw(`ENCOUNTER ${shortName(a.owner)}${a.troops} vs ${shortName(b.owner)}${b.troops} on ${G.nodes[a.from].name}-${G.nodes[a.to].name}`);
+        return;
+      }
+      resolvePair(a, b);
+    }
+  }
+  G.armies = G.armies.filter(a => a.troops > 0);
+}
+function resolvePair(a, b) {
+  const A = a.troops, B = b.troops;
+  if (A > B) { a.troops = Math.max(1, Math.round(Math.sqrt(A * A - B * B))); b.troops = 0; }
+  else if (B > A) { b.troops = Math.max(1, Math.round(Math.sqrt(B * B - A * A))); a.troops = 0; }
+  else { a.troops = 0; b.troops = 0; }
+  const mx = (G.nodes[a.from].x + G.nodes[a.to].x) / 2, my = (G.nodes[a.from].y + G.nodes[a.to].y) / 2;
+  G.flashes.push({ x: mx, y: my, t: 0.8 });
+  const win = A > B ? a : (B > A ? b : null);
+  ev('field', `野戦：${shortName(a.owner)}${A} × ${shortName(b.owner)}${B} → ${win ? shortName(win.owner) + 'が突破(残' + win.troops + ')' : '相討ち'}`,
+    `FIELD ${shortName(a.owner)}${A}x${shortName(b.owner)}${B}=>${win ? shortName(win.owner) + win.troops : 'draw'}`);
+  bannerIf([a.owner, b.owner], `⚔ 野戦：${win ? shortName(win.owner) + 'が突破' : '相討ち'}`);
+}
+function retreatArmy(army, keep) {
+  const tmp = army.from; army.from = army.to; army.to = tmp;
+  army.pos = Math.max(0, 1 - army.pos);
+  army.kind = 'return'; army.frozen = false;
+  army.troops = Math.max(1, Math.round(army.troops * keep));
+}
+function resolveArrivals() {
+  const remain = [];
+  for (const a of G.armies) {
+    if (a.pos < 1) { remain.push(a); continue; }
+    const n = G.nodes[a.to];
+    const delivered = Math.max(0, a.atp - a.upkeep);
+    if (a.kind === 'recon') { resolveRecon(a); continue; }
+    if (a.kind === 'return') { if (n.owner === a.owner) { n.g = Math.min(synCap(n), n.g + a.troops); } logRaw(`RETURN ${shortName(a.owner)} 兵${a.troops}→${n.name}`); continue; }
+    if (n.owner === a.owner) {
+      n.g = Math.min(synCap(n), n.g + a.troops);
+      n.atp = Math.min(atpCap(n), n.atp + delivered);
+      logRaw(`ARRIVE ${shortName(a.owner)} 兵${a.troops}+ATP${delivered.toFixed(1)}→${n.name}(自)`);
+    } else if (n.siege && n.siege.owner === a.owner) {
+      n.siege.troops += a.troops; logRaw(`SIEGE+ ${shortName(a.owner)} +${a.troops}→${n.name}`);
+    } else if (n.siege && n.siege.owner !== a.owner) {
+      const S = n.siege.troops, T = a.troops;
+      if (T > S) { n.siege.owner = a.owner; n.siege.troops = Math.max(1, Math.round(Math.sqrt(T * T - S * S))); }
+      else if (S > T) { n.siege.troops = Math.max(1, Math.round(Math.sqrt(S * S - T * T))); }
+      else n.siege = null;
+      G.flashes.push({ x: n.x, y: n.y, t: 0.8 });
+    } else {
+      n.siege = { owner: a.owner, troops: a.troops };
+      ev('info', `${shortName(a.owner)} が ${n.name} を包囲（攻${Math.round(a.troops)}／守${Math.round(n.g)}）`, `BESIEGE ${shortName(a.owner)}->${n.name} atk${Math.round(a.troops)} def${Math.round(n.g)}`);
+    }
+  }
+  G.armies = remain;
+}
+function resolveRecon(a) {
+  const n = G.nodes[a.to];
+  const p = (n.owner === null) ? 1 : Math.min(0.98, RECON_BASE_P * successMult(a.owner) - (n.fiber - 1) * 0.05);
+  const ok = rng() < p;
+  if (ok) {
+    reveal(a.owner, a.to, REVEAL_DUR);
+    G.armies.push({ id: ++armyId, owner: a.owner, from: a.to, to: a.from, troops: a.troops, atp: 0, upkeep: 0, pos: 0, len: a.len, kind: 'return' });
+    if (a.owner === PLAYER) ev('recon', `偵察成功：${n.name} を確認（兵は帰還・成功率${Math.round(p * 100)}%）`, `RECON_OK ${shortName(a.owner)}->${n.name} p${p.toFixed(2)}`);
+    else logRaw(`RECON_OK ${shortName(a.owner)}->${n.name} p${p.toFixed(2)}`);
+  } else {
+    if (a.owner === PLAYER) ev('recon', `偵察失敗：${n.name}（兵${a.troops}を喪失・成功率${Math.round(p * 100)}%）`, `RECON_FAIL ${shortName(a.owner)}->${n.name} lost${a.troops}`);
+    else logRaw(`RECON_FAIL ${shortName(a.owner)}->${n.name} lost${a.troops}`);
+  }
+  if (n.owner && n.owner !== a.owner) bannerIf([n.owner], `👁 ${n.name} が偵察されました（${ok ? '成功' : '撃退'}）`);
+}
+function resolveSieges(dt) {
+  for (const id in G.nodes) {
+    const n = G.nodes[id];
+    if (!n.siege) continue;
+    const s = n.siege;
+    n.g -= K_SIEGE * s.troops * dt;
+    s.troops -= K_SIEGE * n.g * SIEGE_DEF * dt;
+    if (n.g <= 0) {
+      const prev = n.owner;
+      n.owner = s.owner; n.g = Math.max(1, Math.round(s.troops)); n.fiber = Math.max(1, n.fiber - 1); n.strat = 'balance'; n.boostT = 0; n.siege = null;
+      const loot = Math.min(n.atp, atpCap(n));   // 被占領側の残ATPを引き継ぐ（fiber低下後の上限に収める）
+      n.atp = loot;
+      G.lastGain[s.owner] = G.time; markCapture();
+      ev('cap', `★ ${shortName(s.owner)} が ${n.name} を占領（残${n.g}・ATP${Math.round(loot)}獲得）${prev ? '／' + shortName(prev) + 'から奪取' : ''}`,
+        `CAPTURE ${shortName(s.owner)} ${n.name} from ${shortName(prev)} rem${n.g} loot${loot.toFixed(1)}`);
+      bannerIf([s.owner, prev], `★ ${n.name} を ${shortName(s.owner)} が占領`);
+    } else if (s.troops <= 0) {
+      n.siege = null;
+      ev('info', `${n.name} は籠城を持ちこたえた（守${Math.round(n.g)}）`, `HOLD ${n.name} def${Math.round(n.g)}`);
+    }
+  }
+}
+function markCapture() { G.lastCapture = G.time; }
+function decayFlashes(dt) { for (const f of G.flashes) f.t -= dt; G.flashes = G.flashes.filter(f => f.t > 0); }
+
+function cpuTick(dt) {
+  for (const f in FACTIONS) {
+    if (!G.autoAll && !FACTIONS[f].cpu) continue;
+    G.cpuTimer[f] -= dt;
+    if (G.cpuTimer[f] <= 0) { G.cpuTimer[f] += CPU_INTERVAL; perceive(f); cpuSetStrategy(f); cpuThink(f); }
+  }
+}
+function cpuSetStrategy(me) {
+  for (const id in G.nodes) {
+    const n = G.nodes[id]; if (n.owner !== me || n.siege) continue;
+    const front = G.adj[id].some(a => G.nodes[a].owner !== me);
+    const next = front ? (n.atp < atpCap(n) * 0.45 ? 'atp' : 'syn')
+                       : (n.fiber < FIB_MAX ? 'fiber' : 'atp');
+    if (next !== n.strat) { logRaw(`CPU_STRAT ${shortName(me)} ${n.name} ${n.strat}→${next}（${front ? '前線' : '後方'}）`); n.strat = next; }
+  }
+}
+function incomingTo(nodeId, owner) { let s = 0; for (const a of G.armies) if (a.to === nodeId && a.owner === owner && a.kind !== 'recon') s += a.troops; return s; }
+function distToFront(me) {
+  const dist = {}, q = [];
+  for (const id in G.nodes) if (G.nodes[id].owner === me && G.adj[id].some(a => G.nodes[a].owner !== me)) { dist[id] = 0; q.push(id); }
+  while (q.length) { const c = q.shift(); for (const a of G.adj[c]) if (G.nodes[a].owner === me && dist[a] === undefined) { dist[a] = dist[c] + 1; q.push(a); } }
+  return dist;
+}
+/* CPUの認識スナップショット：非自領の各拠点をどう見ているか（vis=実測/mem=記憶/guess=推定/initial=初期値） */
+function cpuViewStr(me) {
+  const v = {};
+  for (const id in G.nodes) {
+    const n = G.nodes[id]; if (n.owner === me) continue;
+    const e = est(me, id);
+    const o = { o: shortName(n.owner), g: +e.g.toFixed(1), src: e.src === 'visible' ? 'vis' : e.src === 'memory' ? 'mem' : e.src };
+    if (e.src === 'visible') { o.atp = +e.atp.toFixed(1); o.fib = +e.fiber.toFixed(1); }
+    else if (e.age !== Infinity) o.age = +e.age.toFixed(0);
+    v[id] = o;
+  }
+  return JSON.stringify(v);
+}
+function cpuWhy(me, r) {
+  logRaw(`CPU_REASON ${shortName(me)}: ${r}`);
+  logRaw(`CPU_VIEW ${shortName(me)} ${cpuViewStr(me)}`);
+}
+/* CPUのアイテム運用（1回使うと数秒クールダウン）。妨害系は敵前線へ、強化/偵察系は自陣へ */
+function cpuItems(me) {
+  if (G.time < (G.cpuItemT[me] || 0)) return;
+  const inv = G.inv[me]; if (!inv) return;
+  const used = (k, target, why) => {
+    if (useItemBy(me, k, target)) { G.cpuItemT[me] = G.time + 6; cpuWhy(me, `アイテム：${why}`); return true; }
+    return false;
+  };
+  const myFront = Object.values(G.nodes).filter(n => n.owner === me && G.adj[n.id].some(a => G.nodes[a].owner !== me));
+  const enemyFront = [];
+  for (const n of myFront) for (const a of G.adj[n.id]) {
+    const t = G.nodes[a];
+    if (t.owner && t.owner !== me && !enemyFront.some(x => x.id === t.id)) enemyFront.push(t);
+  }
+  if ((inv.ischemia || 0) > 0 && enemyFront.length) {
+    let tgt = null, mx = -1; for (const t of enemyFront) { const e = est(me, t.id); if (e.atp > mx) { mx = e.atp; tgt = t; } }
+    if (tgt && mx >= 6) { if (used('ischemia', tgt.id, `虚血→${tgt.name}（推定ATP${Math.round(mx)}を半減）`)) return; }
+  }
+  if ((inv.fatigue || 0) > 0 && enemyFront.length) {
+    let tgt = null, mx = -1; for (const t of enemyFront) { const e = est(me, t.id); if (e.g > mx) { mx = e.g; tgt = t; } }
+    if (tgt && mx >= 9) { if (used('fatigue', tgt.id, `神経疲労→${tgt.name}（推定兵${Math.round(mx)}を3割減）`)) return; }
+  }
+  if ((inv.revolt || 0) > 0 && enemyFront.length) {
+    let tgt = null, mn = Infinity; for (const t of enemyFront) { const e = est(me, t.id); if (e.g < mn) { mn = e.g; tgt = t; } }
+    if (tgt && mn <= 6) { if (used('revolt', tgt.id, `謀反誘発→${tgt.name}（推定兵${Math.round(mn)}・弱いほど成功しやすい）`)) return; }
+  }
+  if ((inv.hypertrophy || 0) > 0 && myFront.length) {
+    let tgt = null, mn = Infinity; for (const n of myFront) if (n.fiber < FIB_MAX && n.fiber < mn) { mn = n.fiber; tgt = n; }
+    if (tgt) { if (used('hypertrophy', tgt.id, `筋肥大促進→自陣${tgt.name}（筋繊維${mn.toFixed(1)}を強化）`)) return; }
+  }
+  if ((inv.adrenaline || 0) > 0) {
+    const besieged = Object.values(G.nodes).find(n => n.owner === me && n.siege && n.siege.owner !== me);
+    const tgt = besieged || (myFront.length ? myFront.reduce((a, b) => a.g < b.g ? a : b) : null);
+    if (tgt && tgt.boostT <= 0) { if (used('adrenaline', tgt.id, `アドレナリン→自陣${tgt.name}（${besieged ? '被包囲中の緊急強化' : '前線の成長加速'}）`)) return; }
+  }
+  const enemyIds = Object.keys(G.nodes).filter(id => G.nodes[id].owner && G.nodes[id].owner !== me);
+  const avgAge = enemyIds.length ? enemyIds.reduce((s, id) => { const e = est(me, id); return s + Math.min(120, e.age); }, 0) / enemyIds.length : 0;
+  if ((inv.jcs || 0) > 0 && avgAge > 25) { if (used('jcs', null, `全体把握（敵情報の平均鮮度${Math.round(avgAge)}秒と古いため全体偵察）`)) return; }
+  if ((inv.mri || 0) > 0 && avgAge > 30 && enemyIds.length) {
+    let tgt = null, mx = -1;
+    for (const id of enemyIds) { const e = est(me, id); const a = Math.min(120, e.age); if (a > mx) { mx = a; tgt = id; } }
+    if (tgt) { if (used('mri', tgt, `MRI診断→${shortName(G.nodes[tgt].owner)}（全拠点を長時間可視化）`)) return; }
+  }
+}
+/* CPUの探索（余裕のある拠点でアイテム入手を試みる） */
+function cpuSearch(me) {
+  if (G.time < (G.cpuSearchT[me] || 0)) return false;
+  let best = null;
+  for (const n of Object.values(G.nodes)) {
+    if (n.owner !== me || n.siege) continue;
+    if (n.g - SEARCH_SYN_N < MIN_KEEP + 3 || n.atp < SEARCH_ATP_N + 4) continue;
+    if (!best || n.atp > best.atp) best = n;
+  }
+  if (!best) return false;
+  const rare = best.atp >= SEARCH_ATP_R + 5 && rng() < 0.35;
+  G.cpuSearchT[me] = G.time + 9;
+  cpuWhy(me, `探索：${best.name}で${rare ? 'レア' : '通常'}探索（余剰ATP${Math.round(best.atp)}）`);
+  return searchBy(me, best.id, rare);
+}
+function cpuThink(me) {
+  const myNodes = Object.values(G.nodes).filter(n => n.owner === me);
+  if (!myNodes.length) return;
+  cpuItems(me);   // アイテムは行動枠を消費しない（プレイヤー同様随時使える）
+  for (const n of myNodes) {
+    if (n.siege && n.siege.owner !== me && n.g < n.siege.troops + 1 && incomingTo(n.id, me) < n.siege.troops) {
+      let best = null, amt = 0;
+      for (const adj of G.adj[n.id]) { const s = G.nodes[adj]; if (s.owner !== me || s.g <= 5) continue; const a = marchCap(adj, n.id); if (a > amt) { amt = a; best = s; } }
+      if (best && amt >= 1) { cpuWhy(me, `防衛：${n.name}が包囲され劣勢(守${Math.round(n.g)}<攻${Math.round(n.siege.troops)}) → ${best.name}から救援`);
+        dispatch(me, best.id, n.id, Math.min(amt, Math.floor(best.g * 0.7)), upkeep(amt, edgeLen(best.id, n.id)), 'march'); return; }
+    }
+  }
+  for (const id in G.nodes) {
+    const x = G.nodes[id]; if (!(x.siege && x.siege.owner === me)) continue;
+    let src = null, amt = 0;
+    for (const adj of G.adj[id]) { const s = G.nodes[adj]; if (s.owner !== me || s.siege) continue; const a = marchCap(adj, id); if (a > amt) { amt = a; src = s; } }
+    if (src) { cpuWhy(me, `攻囲継続：${x.name}を包囲中(攻${Math.round(x.siege.troops)}/守${Math.round(x.g)}) → ${src.name}から波状増援`);
+      dispatch(me, src.id, id, Math.min(amt, Math.floor(src.g) - MIN_KEEP), upkeep(amt, edgeLen(src.id, id)), 'march'); return; }
+  }
+  const ease = Math.min(0.25, G.time / 600 * 0.25);
+  let best = null, bestScore = -Infinity, bestT = null, bestE = null, reconPick = null;
+  for (const n of myNodes) {
+    if (n.siege) continue;
+    for (const adj of G.adj[n.id]) {
+      const t = G.nodes[adj]; if (t.owner === me) continue;
+      const send = marchCap(n.id, adj); if (send < 4) continue;
+      const e = est(me, adj);
+      if (t.owner && e.src !== 'visible' && e.age > RECON_FRESH) {
+        // 敵拠点の情報が古い：まず偵察。偵察試行済みでなお古すぎる場合のみ推定で攻める
+        const tried = G.lastRecon[me][adj] !== undefined;
+        const since = G.time - (G.lastRecon[me][adj] || -1e9);
+        if (since > RECON_RETRY) {
+          if (!reconPick && Math.floor(n.g) - MIN_KEEP >= 1 && n.atp >= upkeep(1, edgeLen(n.id, adj), 'recon'))
+            reconPick = { from: n.id, to: adj, e };
+          if (!(tried && e.age > STALE_ATTACK)) continue;
+        } else continue;   // 偵察隊が向かっている／結果待ち
+      }
+      if (send < e.g * (0.7 - ease)) continue;
+      const score = send - e.g * SIEGE_DEF - (t.owner ? 2 : 0) + (e.g <= 4 ? 3 : 0);
+      if (score > bestScore) { bestScore = score; best = { from: n.id, to: adj, amt: send }; bestT = t; bestE = e; }
+    }
+  }
+  if (best) {
+    const srcTag = bestE.src === 'visible' ? '実測' : (bestE.src === 'memory' ? `記憶${Math.round(bestE.age)}秒前` : '推定');
+    cpuWhy(me, `攻勢：${G.nodes[best.from].name}から${bestT.name}(${shortName(bestT.owner)}守${Math.round(bestE.g)}[${srcTag}])へ初撃${best.amt}（有利度${bestScore.toFixed(1)}）`);
+    dispatch(me, best.from, best.to, best.amt, upkeep(best.amt, edgeLen(best.from, best.to)), 'march'); return;
+  }
+  if (reconPick) {
+    G.lastRecon[me][reconPick.to] = G.time;
+    if (dispatch(me, reconPick.from, reconPick.to, 1, upkeep(1, edgeLen(reconPick.from, reconPick.to), 'recon'), 'recon')) {
+      cpuWhy(me, `偵察：${G.nodes[reconPick.from].name}→${G.nodes[reconPick.to].name}（情報が${reconPick.e.age === Infinity ? '未知' : Math.round(reconPick.e.age) + '秒前と古い'}ため視界確保）`);
+      return;
+    }
+  }
+  const dist = distToFront(me);
+  let mv = null, mvAmt = 0;
+  for (const n of myNodes) {
+    if (n.siege || dist[n.id] === undefined) continue;
+    const spare = Math.floor(n.g) - MIN_KEEP; if (spare < 2) continue;
+    for (const adj of G.adj[n.id]) { const s = G.nodes[adj]; if (s.owner !== me || s.siege) continue;
+      if (dist[adj] !== undefined && dist[adj] < dist[n.id]) { const amt = Math.min(marchCap(n.id, adj), spare); if (amt > mvAmt) { mvAmt = amt; mv = { from: n.id, to: adj, amt }; } } }
+  }
+  if (mv) { cpuWhy(me, `兵站：後方${G.nodes[mv.from].name}→前線寄り${G.nodes[mv.to].name}へ兵${mv.amt}前送（集中）`);
+    dispatch(me, mv.from, mv.to, mv.amt, upkeep(mv.amt, edgeLen(mv.from, mv.to)), 'march'); return; }
+  if (!cpuSearch(me)) {
+    // 無行動も判断として記録（12秒ごとに1回まで）
+    if (G.time - (G.lastNoact[me] === undefined ? -99 : G.lastNoact[me]) > 12) {
+      G.lastNoact[me] = G.time;
+      cpuWhy(me, '様子見：有利な攻め手なし（兵力蓄積・偵察結果待ち・補給不足のいずれか）');
+    }
+  }
+}
+
+function factionNodeCount(f) { let c = 0; for (const id in G.nodes) if (G.nodes[id].owner === f) c++; return c; }
+function factionAlive(f) {
+  if (factionNodeCount(f) > 0) return true;
+  for (const a of G.armies) if (a.owner === f && a.kind !== 'recon' && a.kind !== 'return') return true;
+  for (const id in G.nodes) if (G.nodes[id].siege && G.nodes[id].siege.owner === f) return true;
+  return false;
+}
+function checkWin() {
+  const alive = Object.keys(FACTIONS).filter(factionAlive);
+  const total = Object.keys(G.nodes).length;
+  for (const f of Object.keys(FACTIONS)) if (factionNodeCount(f) === total) { endGame(f); return; }
+  if (alive.length === 1) { endGame(alive[0]); return; }
+  if (alive.length === 0) { endGame(null); return; }
+  if (G.time - G.lastCapture > STAGNATION_END || G.time > MAX_GAME) {
+    let win = null, mx = -1;
+    for (const f of alive) { const c = factionNodeCount(f); if (c > mx) { mx = c; win = f; } }
+    endGame(win, true);
+  }
+}
+function endGame(winner, byPoints) {
+  if (G.over) return;
+  G.over = true; G.winner = winner;
+  const how = byPoints ? '（判定勝ち・最多拠点）' : '';
+  ev('cap', winner ? `═══ ${FACTIONS[winner].name} の勝利${how}（${fmtClock(G.time)}） ═══` : '═══ 引き分け ═══',
+    `RESULT winner=${winner || 'none'} byPoints=${!!byPoints} time=${G.time.toFixed(1)}`);
+  snapshot(true);
+  if (typeof document !== 'undefined' && typeof Blob === 'function') downloadLog(true);
+}
+
+/* ===================== 描画・UI ===================== */
+let paused = false, speedMult = 1, lastTs = 0, sel = null;
+let cv = null, ctx = null;
+
+/* ===== メインメニュー・セーブ/ロード ===== */
+let inMenu = true;
+const SAVE_KEY = 'brainwar_rt_save';
+function showScreen(id, on) { const e = document.getElementById(id); if (e) e.style.display = on ? 'flex' : 'none'; }
+function hasSave() { try { return typeof localStorage !== 'undefined' && !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
+function openMenu() {
+  inMenu = true;
+  const c = document.getElementById('menuContinue');
+  if (c) c.style.display = (G && !G.over && G.time > 0) ? 'block' : 'none';
+  const l = document.getElementById('menuLoad'); if (l) l.disabled = !hasSave();
+  showScreen('menuScreen', true);
+}
+function closeMenuScreens() { showScreen('menuScreen', false); showScreen('cfgScreen', false); showScreen('helpScreen', false); }
+function menuNote(t) { const e = document.getElementById('menuNote'); if (e) e.textContent = t; }
+function startGame() {
+  let sv;
+  const si = document.getElementById('seedInput');
+  if (si && si.value.trim() !== '') { const v = parseInt(si.value, 10); if (Number.isFinite(v) && v >= 0) sv = v >>> 0; }
+  initState(sv);
+  resumeUI();
+}
+function resumeUI() {
+  paused = false; sel = null; closeSend(); hideEncounter(); setSpeed(speedMult);
+  const b = document.getElementById('pauseBtn'); if (b) b.textContent = '⏸ 一時停止';
+  const r = document.getElementById('result'); if (r) r.style.display = 'none';
+  inMenu = false; closeMenuScreens(); renderCmd();
+}
+function saveGame() {
+  if (!G || G.over) { showBanner('終了後はセーブできません'); return; }
+  if (G.encounter) { showBanner('遭遇中はセーブできません'); return; }
+  const pack = (g) => JSON.stringify({ fmt: 'brainwar-rt-save', v: 1, rngState, armyId, G: g });
+  try { localStorage.setItem(SAVE_KEY, pack(G)); }
+  catch (e) {
+    try { localStorage.setItem(SAVE_KEY, pack({ ...G, rawLog: ['(セーブ時にログ省略)'], log: [] })); }
+    catch (e2) { showBanner('セーブに失敗しました'); return; }
+  }
+  logRaw('SAVE'); showBanner('💾 セーブしました');
+}
+function migrateState() {   // 旧形式セーブへのフィールド補完
+  for (const key of ['know', 'lastRecon', 'cpuItemT', 'cpuSearchT', 'lastNoact']) if (!G[key]) G[key] = {};
+  for (const f in FACTIONS) {
+    if (!G.know[f]) G.know[f] = {};
+    if (!G.lastRecon[f]) G.lastRecon[f] = {};
+    if (G.cpuItemT[f] === undefined) G.cpuItemT[f] = 0;
+    if (G.cpuSearchT[f] === undefined) G.cpuSearchT[f] = 0;
+    if (G.lastNoact[f] === undefined) G.lastNoact[f] = -99;
+  }
+  for (const d of NODE_DEF) if (G.nodes[d.id] && G.nodes[d.id].g0 === undefined) G.nodes[d.id].g0 = d.g;
+}
+function loadGame() {
+  let s = null;
+  try { const j = typeof localStorage !== 'undefined' ? localStorage.getItem(SAVE_KEY) : null; if (j) s = JSON.parse(j); } catch (e) {}
+  if (!s || s.fmt !== 'brainwar-rt-save' || !s.G) { menuNote('セーブデータがありません'); return; }
+  G = s.G; G.encounter = null;
+  rngState = s.rngState >>> 0; armyId = s.armyId | 0;
+  if (!G.log) G.log = []; if (!G.rawLog) G.rawLog = [];
+  migrateState();
+  logRaw(`LOAD t=${G.time.toFixed(1)}`);
+  logMsg('info', 'セーブデータをロードしました');
+  resumeUI();
+}
+
+function encounterContinue() {
+  if (!G.encounter) return;
+  const { player, enemy } = G.encounter;
+  player.frozen = enemy.frozen = false;
+  resolvePair(player, enemy);
+  G.armies = G.armies.filter(a => a.troops > 0);
+  logRaw(`ENCOUNTER_CONTINUE`); G.encounter = null; paused = false; hideEncounter();
+}
+function encounterRetreat() {
+  if (!G.encounter) return;
+  const { player, enemy } = G.encounter;
+  enemy.frozen = false;
+  retreatArmy(player, 0.8);
+  logRaw(`ENCOUNTER_RETREAT lost20%`); G.encounter = null; paused = false; hideEncounter();
+  showBanner('🏳 撤退（兵の2割を損失）');
+}
+
+function bindUI() {
+  cv = document.getElementById('cv');
+  ctx = (cv && cv.getContext) ? cv.getContext('2d') : null;
+  if (cv && cv.addEventListener) {
+    cv.addEventListener('pointerdown', onPointerDown);
+    cv.addEventListener('pointermove', onPointerMove);
+    cv.addEventListener('pointerup', onPointerUp);
+    cv.addEventListener('pointercancel', onPointerUp);
+    cv.addEventListener('wheel', onWheel, { passive: false });
+  }
+  const on = (id, fn) => { const e = document.getElementById(id); if (e) e.addEventListener('click', fn); };
+  on('pauseBtn', togglePause);
+  on('spd1', () => setSpeed(1)); on('spd2', () => setSpeed(2)); on('spd4', () => setSpeed(4));
+  on('resetBtn', resetGame); on('logBtn', () => downloadLog(false));
+  on('saveBtn', saveGame); on('menuBtn', openMenu);
+  on('stToggle', () => togglePanel('standings', 'stToggle'));
+  on('logToggle', () => togglePanel('log', 'logToggle'));
+  on('zoomOut', () => setZoomCenter(view.scale / 1.25));
+  on('zoomIn', () => setZoomCenter(view.scale * 1.25));
+  const zb = document.getElementById('zoomBar');
+  if (zb && zb.addEventListener) zb.addEventListener('input', () => setZoomCenter((parseInt(zb.value, 10) || 100) / 100));
+  on('menuStart', startGame);
+  on('menuContinue', () => { inMenu = false; closeMenuScreens(); });
+  on('menuLoad', loadGame);
+  on('menuCfg', () => showScreen('cfgScreen', true));
+  on('menuHelp', () => showScreen('helpScreen', true));
+  on('cfgClose', () => showScreen('cfgScreen', false));
+  on('helpClose', () => showScreen('helpScreen', false));
+  if (typeof window !== 'undefined' && window.addEventListener)
+    window.addEventListener('keydown', e => { if (e.code === 'Space' && !inMenu) { e.preventDefault(); togglePause(); } });
+}
+function togglePause() { paused = !paused; const b = document.getElementById('pauseBtn'); if (b) b.textContent = paused ? '▶ 再開' : '⏸ 一時停止'; }
+function setSpeed(m) { speedMult = m; for (const s of [1, 2, 4]) { const b = document.getElementById('spd' + s); if (b) b.classList.toggle('on', s === m); } }
+function resetGame() { startGame(); }
+function downloadLog(auto) {
+  if (typeof Blob !== 'function') return;
+  const blob = new Blob([buildLogText()], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `rt_log_${Math.floor(G.time)}s${auto ? '_final' : ''}.txt`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+let bannerT = 0;
+function bannerIf(factions, text) { if (factions.includes(PLAYER)) showBanner(text); }
+function showBanner(text) { const b = document.getElementById('eventBanner'); if (!b) return; b.textContent = text; b.style.display = 'block'; bannerT = 2.2; }
+
+/* ===== ズーム／パン（広域・狭域）。マウスホイール／ピンチ／ドラッグ対応 ===== */
+const ZOOM_MIN = 0.6, ZOOM_MAX = 2.5;
+let view = { scale: 1, tx: 0, ty: 0 };
+function clampView() {
+  view.scale = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, view.scale));
+  const w = cv ? cv.width : 820, h = cv ? cv.height : 560;
+  view.tx = Math.min(w / 2, Math.max(w / 2 - w * view.scale, view.tx));   // 盤面中心が画面外へ出ない範囲
+  view.ty = Math.min(h / 2, Math.max(h / 2 - h * view.scale, view.ty));
+}
+function zoomAt(px, py, factor) {   // px,py: canvasピクセル座標を中心に拡縮
+  const ns = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, view.scale * factor));
+  factor = ns / view.scale;
+  view.tx = px - (px - view.tx) * factor;
+  view.ty = py - (py - view.ty) * factor;
+  view.scale = ns;
+  clampView(); syncZoomUI();
+}
+function setZoomCenter(ns) { if (cv) zoomAt(cv.width / 2, cv.height / 2, ns / view.scale); }
+function syncZoomUI() { const s = document.getElementById('zoomBar'); if (s) s.value = Math.round(view.scale * 100); }
+function toCanvasPx(ev) { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * (cv.width / r.width), y: (ev.clientY - r.top) * (cv.height / r.height) }; }
+function toBoard(ev) { const p = toCanvasPx(ev); return { x: (p.x - view.tx) / view.scale, y: (p.y - view.ty) / view.scale }; }
+const pointers = new Map();
+let pinch = null, tapOk = false, downP = null, panLast = null;
+function onPointerDown(e) {
+  if (cv.setPointerCapture) { try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
+  const p = toCanvasPx(e);
+  pointers.set(e.pointerId, p);
+  if (pointers.size === 1) { tapOk = true; downP = p; panLast = p; pinch = null; }
+  else {
+    tapOk = false; panLast = null;
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+    }
+  }
+}
+function onPointerMove(e) {
+  if (!pointers.has(e.pointerId)) return;
+  const p = toCanvasPx(e);
+  pointers.set(e.pointerId, p);
+  if (pointers.size === 2 && pinch) {   // ピンチ：2本指の距離で拡縮＋中点移動でパン
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    if (pinch.d > 0 && d > 0) zoomAt(mx, my, d / pinch.d);
+    view.tx += mx - pinch.mx; view.ty += my - pinch.my; clampView();
+    pinch = { d, mx, my };
+  } else if (pointers.size === 1 && panLast) {   // ドラッグ：閾値を超えたらパン（タップ扱い解除）
+    if (tapOk && Math.hypot(p.x - downP.x, p.y - downP.y) > 8) tapOk = false;
+    if (!tapOk) { view.tx += p.x - panLast.x; view.ty += p.y - panLast.y; clampView(); }
+    panLast = p;
+  }
+}
+function onPointerUp(e) {
+  const hadPointer = pointers.delete(e.pointerId);
+  if (!hadPointer) return;
+  if (pointers.size === 0) {
+    if (tapOk) onBoardTap(e);
+    tapOk = false; pinch = null; panLast = null; downP = null;
+  } else if (pointers.size === 1) {
+    pinch = null; panLast = [...pointers.values()][0]; tapOk = false;
+  }
+}
+function onWheel(e) {
+  e.preventDefault();
+  const p = toCanvasPx(e);
+  zoomAt(p.x, p.y, e.deltaY < 0 ? 1.12 : 1 / 1.12);
+}
+function nodeAt(x, y) { for (const id in G.nodes) { const n = G.nodes[id]; if (Math.hypot(n.x - x, n.y - y) <= 30) return id; } return null; }
+const TARGET_MODES = ['invade', 'recon', 'transport'];
+const ACT_NAMES = { invade: '⚔ 侵略', recon: '👁 偵察', transport: '📦 移送' };
+function actTargets(mode, fromId) {
+  if (!fromId || !G.adj[fromId]) return [];
+  return G.adj[fromId].filter(a => mode === 'transport' ? G.nodes[a].owner === PLAYER : G.nodes[a].owner !== PLAYER);
+}
+function onBoardTap(ev) {
+  if (G.over || inMenu) return;
+  const p = toBoard(ev); const id = nodeAt(p.x, p.y);
+  if (!id) { sel = null; actView = null; viewItem = null; pendingItem = null; closeSend(); renderCmd(); draw(); return; }
+  if (pendingItem) { tryUseItemOn(id); return; }
+  if (sel && sel !== id && TARGET_MODES.includes(actView) && actTargets(actView, sel).includes(id)) { openSend(sel, id); return; }
+  sel = (G.nodes[id].owner === PLAYER) ? id : null;
+  actView = null; viewItem = null; pendingItem = null;
+  closeSend(); renderCmd(); draw();
+}
+
+let sendFrom = null, sendTo = null, sendMode = null;
+function openSend(fromId, toId) {
+  const from = G.nodes[fromId], to = G.nodes[toId];
+  sendFrom = fromId; sendTo = toId; sendMode = actView;
+  const tEl = document.getElementById('sendTitle'); if (!tEl) return;
+  tEl.textContent = `${ACT_NAMES[sendMode] || '出陣'}：${from.name} → ${to.name}`;
+  const sliders = document.getElementById('sendSliders');
+  const goBtn = document.getElementById('sendGo');
+  if (sendMode === 'recon') {
+    if (sliders) sliders.style.display = 'none';
+    if (goBtn) goBtn.textContent = '偵察に出す';
+  } else {
+    if (sliders) sliders.style.display = 'block';
+    if (goBtn) goBtn.textContent = sendMode === 'transport' ? '移送する' : '出陣する';
+    const maxSyn = Math.max(0, Math.floor(from.g) - MIN_KEEP);
+    const maxAtp = Math.floor(from.atp);
+    const rs = document.getElementById('sendSyn'), ra = document.getElementById('sendAtp');
+    rs.min = 0; rs.max = Math.max(1, maxSyn); rs.value = Math.max(1, Math.floor(maxSyn * 0.7));
+    ra.min = 0; ra.max = Math.max(1, maxAtp); ra.value = Math.min(maxAtp, Math.ceil(upkeep(+rs.value, edgeLen(fromId, toId))));
+  }
+  updateSend();
+  const r = cv.getBoundingClientRect();
+  const panel = document.getElementById('sendPanel');
+  const sx = (to.x * view.scale + view.tx) * (r.width / cv.width);    // ワールド→画面CSS座標
+  const sy = (to.y * view.scale + view.ty) * (r.height / cv.height);
+  panel.style.left = Math.max(4, Math.min(sx, r.width - 232)) + 'px';
+  panel.style.top = Math.max(4, Math.min(sy, r.height - 120)) + 'px';
+  panel.style.display = 'block';
+}
+function updateSend() {
+  const info = document.getElementById('sendInfo');
+  if (!info || !sendFrom || !sendTo) return;
+  const len = edgeLen(sendFrom, sendTo);
+  const from = G.nodes[sendFrom], to = G.nodes[sendTo];
+  if (sendMode === 'recon') {
+    const need = upkeep(1, len, 'recon');
+    const p = Math.round(Math.min(98, RECON_BASE_P * successMult(PLAYER) * 100));
+    info.innerHTML = `兵1・費用ATP ${need.toFixed(1)}／成功率 ${to.owner === null ? '100' : '約' + p}%` +
+      (from.atp >= need ? '' : ' <span style="color:#f99">ATP不足</span>') +
+      (Math.floor(from.g) - MIN_KEEP >= 1 ? '' : ' <span style="color:#f99">兵不足</span>');
+    return;
+  }
+  const syn = parseInt(document.getElementById('sendSyn').value, 10) || 0;
+  const atp = parseInt(document.getElementById('sendAtp').value, 10) || 0;
+  document.getElementById('sendSynVal').textContent = syn;
+  document.getElementById('sendAtpVal').textContent = atp;
+  const need = upkeep(syn, len);
+  const canGo = syn >= 1 && atp >= need;
+  info.innerHTML = `補給必要 ${need.toFixed(1)}／同送 ${atp}（到着で+${Math.max(0, atp - need).toFixed(1)}）` +
+    (canGo ? '' : ' <span style="color:#f99">補給不足</span>');
+}
+function confirmSend() {
+  let syn, atp, kind;
+  if (sendMode === 'recon') { syn = 1; atp = upkeep(1, edgeLen(sendFrom, sendTo), 'recon'); kind = 'recon'; }
+  else {
+    syn = parseInt(document.getElementById('sendSyn').value, 10) || 0;
+    atp = parseInt(document.getElementById('sendAtp').value, 10) || 0;
+    kind = 'march';
+  }
+  if (dispatch(PLAYER, sendFrom, sendTo, syn, atp, kind)) { closeSend(); sel = null; actView = null; renderCmd(); draw(); }
+  else updateSend();
+}
+function closeSend() { const p = document.getElementById('sendPanel'); if (p) p.style.display = 'none'; sendFrom = sendTo = sendMode = null; }
+
+let pendingItem = null, lastCmdSig = '', actView = null, viewItem = null;
+const ACT_DEFS = [
+  ['invade', '⚔ 侵略'], ['recon', '👁 偵察'], ['transport', '📦 移送'],
+  ['search', '🔍 探索'], ['strat', '🧭 戦略'], ['item', '🎒 アイテム'],
+];
+function statText(n) { return `シナプス ${Math.round(n.g)}/${synCap(n)} ｜ ⚡ATP ${Math.round(n.atp)}/${atpCap(n)} ｜ 筋繊維 ${n.fiber.toFixed(1)}（増強×${enhMult(n).toFixed(1)}）`; }
+function setActView(v) { actView = v; viewItem = null; pendingItem = null; closeSend(); renderCmd(); draw(); }
+function pickTarget(t) { if (sel && TARGET_MODES.includes(actView) && actTargets(actView, sel).includes(t)) openSend(sel, t); }
+function targetDesc(t) { return t === 'own' ? '自拠点' : t === 'enemyFaction' ? '敵拠点（勢力全体に効果）' : '敵・中立拠点'; }
+function pickItem(k) {
+  viewItem = k;
+  const it = ITEMS[k];
+  pendingItem = (it.cat !== 'passive' && it.target !== 'none') ? k : null;
+  renderCmd();
+}
+function useItemNow(k) { applyItem(k, null); viewItem = null; renderCmd(); }
+function renderCmd() {
+  const panel = document.getElementById('cmdPanel'), body = document.getElementById('cmdBody');
+  if (!panel || !body) return;
+  panel.style.display = 'block';
+  const title = document.getElementById('cmdTitle');
+  if (!sel || !G.nodes[sel] || G.nodes[sel].owner !== PLAYER) {
+    if (title) title.textContent = '行動';
+    actView = null; viewItem = null; pendingItem = null;
+    if (lastCmdSig !== 'none') { lastCmdSig = 'none'; body.innerHTML = '<div class="ds">自分（青）の拠点をタップするとコマンドが表示されます。</div>'; }
+    return;
+  }
+  const n = G.nodes[sel];
+  if (title) title.textContent = `行動：${n.name}`;
+  const inv = G.inv[PLAYER]; const owned = Object.keys(inv).filter(k => inv[k] > 0);
+  const canN = n.g - SEARCH_SYN_N >= MIN_KEEP && n.atp >= SEARCH_ATP_N;
+  const canR = n.g - SEARCH_SYN_R >= MIN_KEEP && n.atp >= SEARCH_ATP_R;
+  const sig = [sel, n.strat, owned.map(k => k + inv[k]).join(','), canN, canR, pendingItem, actView, viewItem, successMult(PLAYER)].join('|');
+  if (sig === lastCmdSig) { updateCmdStat(); return; }
+  lastCmdSig = sig;
+  let h = `<div class="stat" id="cmdStat">${statText(n)}</div>`;
+  const backBtn = `<div style="margin-top:8px;"><button onclick="setActView(null)">← 戻る</button></div>`;
+  if (!actView) {
+    h += `<div class="grp">コマンドを選択</div>`;
+    for (const [k, lbl] of ACT_DEFS) {
+      const dis = TARGET_MODES.includes(k) && actTargets(k, sel).length === 0;
+      h += `<button ${dis ? 'disabled' : ''} onclick="setActView('${k}')">${lbl}</button>`;
+    }
+  } else if (TARGET_MODES.includes(actView)) {
+    h += `<div class="grp">${ACT_NAMES[actView]}：対象をタップ（黄点線）か下から選択</div>`;
+    for (const t of actTargets(actView, sel)) {
+      const tn = G.nodes[t]; const vis = visible(PLAYER, t);
+      const info = tn.owner === PLAYER ? `兵${Math.round(tn.g)}` : `${shortName(tn.owner)}・兵${vis ? Math.round(tn.g) : '?'}`;
+      h += `<button onclick="pickTarget('${t}')">${tn.name}（${info}）</button>`;
+    }
+    if (actView === 'recon') h += `<div class="ds" style="margin-top:4px;">偵察は兵1で出し、成功で一時可視化。補給は軽い（×${RECON_UPKEEP}）。未占領地は必ず成功。</div>`;
+    h += backBtn;
+  } else if (actView === 'search') {
+    const pN = Math.round(Math.min(98, SEARCH_P_N * successMult(PLAYER) * 100));
+    const pR = Math.round(Math.min(98, SEARCH_P_R * successMult(PLAYER) * 100));
+    h += `<div class="grp">探索（アイテム入手）</div>`;
+    h += `<button ${canN ? '' : 'disabled'} onclick="doSearch(false)">通常探索 ${pN}%（兵${SEARCH_SYN_N}/ATP${SEARCH_ATP_N}）</button>`;
+    h += `<button ${canR ? '' : 'disabled'} onclick="doSearch(true)">レア探索 ${pR}%（兵${SEARCH_SYN_R}/ATP${SEARCH_ATP_R}）</button>`;
+    h += `<div class="ds" style="margin-top:4px;">失敗すると兵を失う（通常${SEARCH_SYN_N}・レア${SEARCH_SYN_R}）。</div>`;
+    h += backBtn;
+  } else if (actView === 'strat') {
+    h += `<div class="grp">戦略（成長の重点／随時切替）</div>`;
+    for (const [k, lbl] of [['syn', 'シナプス'], ['atp', 'ATP'], ['fiber', '筋繊維'], ['balance', 'バランス']])
+      h += `<button class="${n.strat === k ? 'on' : ''}" onclick="setStrat('${k}')">${lbl}</button>`;
+    h += backBtn;
+  } else if (actView === 'item') {
+    h += `<div class="grp">アイテム${owned.length ? '（選ぶと説明表示）' : '（なし）'}</div>`;
+    for (const k of owned) { const it = ITEMS[k];
+      h += `<button class="item ${viewItem === k ? 'on' : ''}" onclick="pickItem('${k}')">${it.icon}${it.name}×${inv[k]}</button>`; }
+    if (viewItem && ITEMS[viewItem]) {
+      const it = ITEMS[viewItem];
+      h += `<div class="ds" style="margin:6px 0;color:#ffd36e;">${it.icon}${it.name}：${it.desc}</div>`;
+      if (it.cat === 'passive') h += `<div class="ds">所持しているだけで効果があります。使用操作は不要。</div>`;
+      else if (it.target === 'none') h += `<button onclick="useItemNow('${viewItem}')">使用する</button>`;
+      else h += `<div class="ds" style="color:#ffd36e;">対象（${targetDesc(it.target)}）を盤面でタップしてください。</div>`;
+    }
+    h += backBtn;
+  }
+  body.innerHTML = h;
+}
+function updateCmdStat() { const el = document.getElementById('cmdStat'); if (el && sel && G.nodes[sel]) el.textContent = statText(G.nodes[sel]); }
+function setStrat(k) { if (sel && G.nodes[sel].owner === PLAYER) { G.nodes[sel].strat = k; logRaw(`STRAT ${G.nodes[sel].name} => ${k}`); renderCmd(); draw(); } }
+function searchBy(f, nodeId, rare) {
+  const n = G.nodes[nodeId]; if (!n || n.owner !== f) return false;
+  const cs = rare ? SEARCH_SYN_R : SEARCH_SYN_N, ca = rare ? SEARCH_ATP_R : SEARCH_ATP_N;
+  if (n.g - cs < MIN_KEEP || n.atp < ca) return false;
+  n.atp -= ca;
+  const p = Math.min(0.98, (rare ? SEARCH_P_R : SEARCH_P_N) * successMult(f));
+  if (rng() < p) {
+    const pool = rare ? RARE_ITEMS : COMMON_ITEMS;
+    const item = pool[Math.floor(rng() * pool.length)];
+    addItem(f, item);
+    if (f === PLAYER) ev('item', `探索成功：${ITEMS[item].icon}${ITEMS[item].name} を入手（兵は帰還・成功率${Math.round(p * 100)}%）`, `SEARCH_OK ${shortName(f)} ${n.name} ${item} p${p.toFixed(2)}`);
+    else logRaw(`SEARCH_OK ${shortName(f)} ${n.name} ${item} p${p.toFixed(2)}`);
+  } else {
+    n.g = Math.max(1, n.g - cs);
+    if (f === PLAYER) ev('item', `探索失敗：兵${cs}を喪失（成功率${Math.round(p * 100)}%）`, `SEARCH_FAIL ${shortName(f)} ${n.name} lost${cs}`);
+    else logRaw(`SEARCH_FAIL ${shortName(f)} ${n.name} lost${cs}`);
+  }
+  return true;
+}
+function doSearch(rare) {
+  if (!sel) return;
+  if (searchBy(PLAYER, sel, rare)) { renderCmd(); draw(); }
+}
+function tryUseItemOn(nodeId) {
+  const it = ITEMS[pendingItem]; const n = G.nodes[nodeId];
+  const ok = (it.target === 'own' && n.owner === PLAYER) ||
+             (it.target === 'enemyNode' && n.owner !== PLAYER) ||
+             (it.target === 'enemyFaction' && n.owner && n.owner !== PLAYER);
+  if (!ok) { showBanner(`対象が違います（${targetDesc(it.target)}を選択）`); return; }
+  applyItem(pendingItem, nodeId); pendingItem = null; viewItem = null;
+}
+function useItemBy(f, k, targetId) {
+  const it = ITEMS[k]; if (!(G.inv[f] && G.inv[f][k] > 0)) return false;
+  const log = [];
+  it.apply(f, targetId, log, successMult(f));
+  useItemCount(f, k);
+  const extra = log.length ? '／' + log.join('／') : '';
+  const raw = `ITEM ${shortName(f)} ${k} target=${targetId || '-'} ${log.join(';')}`;
+  const involvesPlayer = f === PLAYER || (targetId && G.nodes[targetId].owner === PLAYER);
+  if (involvesPlayer) ev('item', `${f === PLAYER ? '' : shortName(f) + 'の'}アイテム使用：${it.icon}${it.name}${targetId ? '→' + G.nodes[targetId].name : ''}${extra}`, raw);
+  else logRaw(raw);
+  return true;
+}
+function applyItem(k, targetId) {
+  if (useItemBy(PLAYER, k, targetId)) { renderCmd(); draw(); }
+}
+
+function colorOf(owner) { return owner ? FACTIONS[owner].color : NEUTRAL_COLOR; }
+/* ---- 神経伝導エフェクト：進軍ユニットの後方に発光の尾＋進行方向へ流れる光の粒 ---- */
+function drawArmyFx(a) {
+  const f = G.nodes[a.from], t = G.nodes[a.to];
+  const dx = t.x - f.x, dy = t.y - f.y;
+  const isMain = a.kind === 'march';
+  const px = f.x + dx * a.pos, py = f.y + dy * a.pos;
+  const trailFrac = Math.min(isMain ? 0.35 : 0.22, a.pos);
+  if (trailFrac <= 0) return;
+  const bx = f.x + dx * (a.pos - trailFrac), by = f.y + dy * (a.pos - trailFrac);
+  const col = isMain ? FACTIONS[a.owner].color : '#c9a24a';
+  const grad = ctx.createLinearGradient(bx, by, px, py);
+  grad.addColorStop(0, 'rgba(0,0,0,0)');
+  grad.addColorStop(1, col);
+  ctx.globalAlpha = isMain ? 0.5 : 0.35;
+  ctx.strokeStyle = grad; ctx.lineWidth = isMain ? 6 : 3.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(px, py); ctx.stroke();
+  const nP = isMain ? 3 : 2;   // 光の粒：位相をずらして進行方向へ流す
+  for (let i = 0; i < nP; i++) {
+    const ph = ((G.time * (isMain ? 0.9 : 0.7)) + i / nP + a.id * 0.37) % 1;
+    const pp = a.pos - trailFrac * (1 - ph);
+    if (pp < 0) continue;
+    const qx = f.x + dx * pp, qy = f.y + dy * pp;
+    ctx.globalAlpha = 0.2 + 0.65 * ph;
+    ctx.fillStyle = '#eaffff';
+    ctx.beginPath(); ctx.arc(qx, qy, (isMain ? 2.6 : 1.8) * (0.5 + ph * 0.7), 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+/* ---- ニューロン形ユニット：後方に樹状突起・前方に軸索＋神経終末、中央が細胞体 ---- */
+function drawNeuron(a) {
+  const f = G.nodes[a.from], t = G.nodes[a.to];
+  const x = f.x + (t.x - f.x) * a.pos, y = f.y + (t.y - f.y) * a.pos;
+  const ang = Math.atan2(t.y - f.y, t.x - f.x);
+  const isMain = a.kind === 'march';
+  const r = isMain ? 10.5 : 7.5;
+  const col = isMain ? FACTIONS[a.owner].color : '#c9a24a';
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  ctx.strokeStyle = col; ctx.lineWidth = isMain ? 2.2 : 1.6; ctx.lineCap = 'round';
+  for (const da of [-0.7, 0, 0.7]) {   // 樹状突起（後方3本＋小枝）
+    const a0 = Math.PI + da;
+    const sx = Math.cos(a0) * r * 0.8, sy = Math.sin(a0) * r * 0.8;
+    const ex = Math.cos(a0) * r * 1.9, ey = Math.sin(a0) * r * 1.9;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ex, ey);
+    ctx.lineTo(ex + Math.cos(a0 + 0.6) * r * 0.55, ey + Math.sin(a0 + 0.6) * r * 0.55); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(r * 0.9, 0); ctx.lineTo(r * 2.0, 0); ctx.stroke();   // 軸索
+  for (const da of [-0.55, 0.55]) {   // 神経終末
+    ctx.beginPath(); ctx.moveTo(r * 2.0, 0);
+    ctx.lineTo(r * 2.0 + Math.cos(da) * r * 0.65, Math.sin(da) * r * 0.65); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);   // 細胞体
+  ctx.fillStyle = col; ctx.fill();
+  ctx.strokeStyle = '#0b1220'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(-r * 0.15, 0, r * 0.45, 0, Math.PI * 2);   // 核
+  ctx.fillStyle = 'rgba(11,18,32,.28)'; ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#08101f'; ctx.font = `bold ${isMain ? 11 : 10}px system-ui`; ctx.textAlign = 'center';
+  ctx.fillText(a.kind === 'recon' ? '偵' : (a.kind === 'return' ? '帰' : Math.round(a.troops)), x, y + 4);
+}
+function draw() {
+  if (!ctx) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(view.scale, 0, 0, view.scale, view.tx, view.ty);   // 以降はワールド座標で描画
+  ctx.lineWidth = 3; ctx.strokeStyle = '#26375c';
+  for (const e of G.edges) { const a = G.nodes[e.a], b = G.nodes[e.b]; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+  if (sel && G.nodes[sel].owner === PLAYER) {
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(90,220,140,.7)';
+    for (const adj of G.adj[sel]) { const a = G.nodes[sel], b = G.nodes[adj]; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    if (TARGET_MODES.includes(actView)) {
+      ctx.setLineDash([6, 5]); ctx.lineWidth = 3; ctx.strokeStyle = '#ffd36e';
+      for (const t of actTargets(actView, sel)) { const b = G.nodes[t]; ctx.beginPath(); ctx.arc(b.x, b.y, 34, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.setLineDash([]);
+    }
+  }
+  for (const id in G.nodes) {
+    const n = G.nodes[id]; const vis = visible(PLAYER, id);
+    ctx.beginPath(); ctx.arc(n.x, n.y, 26, 0, Math.PI * 2); ctx.fillStyle = '#0e1830'; ctx.fill();
+    ctx.lineWidth = (sel === id) ? 5 : 3; ctx.strokeStyle = (sel === id) ? '#ffd36e' : colorOf(n.owner); ctx.stroke();
+    if (n.siege && vis) { ctx.beginPath(); ctx.arc(n.x, n.y, 32, 0, Math.PI * 2); ctx.setLineDash([5, 5]); ctx.lineWidth = 2; ctx.strokeStyle = colorOf(n.siege.owner); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px system-ui'; ctx.fillText(vis ? Math.round(n.g) : '?', n.x, n.y + 5);
+    ctx.fillStyle = '#cfe0ff'; ctx.font = '12px system-ui'; ctx.fillText(n.name, n.x, n.y - 33);
+    if (vis && n.owner) { ctx.fillStyle = '#ffd36e'; ctx.font = '11px system-ui'; ctx.fillText('⚡' + Math.round(n.atp) + ' 筋' + n.fiber.toFixed(1), n.x, n.y + 20); }
+    if (!vis) { ctx.fillStyle = '#6a7ba0'; ctx.font = '10px system-ui'; ctx.fillText('fog', n.x, n.y + 20); }
+    if (n.siege && vis) { ctx.fillStyle = colorOf(n.siege.owner); ctx.font = 'bold 12px system-ui'; ctx.fillText('攻' + Math.round(n.siege.troops), n.x, n.y + 46); }
+  }
+  const showA = G.armies.filter(a => !((a.kind === 'recon' && a.owner !== PLAYER) ||
+    (a.owner !== PLAYER && !(visible(PLAYER, a.from) || visible(PLAYER, a.to)))));
+  for (const a of showA) drawArmyFx(a);
+  for (const a of showA) drawNeuron(a);
+  for (const fl of G.flashes) { ctx.globalAlpha = Math.max(0, fl.t); ctx.fillStyle = '#ffcf5a'; ctx.font = 'bold 26px system-ui'; ctx.textAlign = 'center'; ctx.fillText('⚔', fl.x, fl.y + 8); ctx.globalAlpha = 1; }
+}
+const panelShown = { standings: true, log: true };
+function togglePanel(bodyId, btnId) {
+  panelShown[bodyId] = !panelShown[bodyId];
+  const d = document.getElementById(bodyId); if (d) d.style.display = panelShown[bodyId] ? 'block' : 'none';
+  const b = document.getElementById(btnId); if (b) b.textContent = panelShown[bodyId] ? '隠す' : '表示';
+}
+function renderSide() {
+  const st = document.getElementById('standings'); if (!st) return;
+  if (panelShown.standings) {
+    let h = '';
+    for (const f in FACTIONS) {
+      const c = factionNodeCount(f), armies = G.armies.filter(a => a.owner === f && a.kind === 'march').reduce((s, a) => s + a.troops, 0);
+      const items = f === PLAYER ? Object.values(G.inv[f]).reduce((s, v) => s + v, 0) : null;
+      h += `<div><span style="color:${FACTIONS[f].color}">${FACTIONS[f].name}${f === PLAYER ? '（あなた）' : ''}</span>` +
+        `<span>${c}拠点 / 進軍${Math.round(armies)}${items !== null ? ' / 道具' + items : ''}</span></div>`;
+    }
+    st.innerHTML = h;
+  }
+  if (panelShown.log) {
+    const lg = document.getElementById('log'); if (lg) lg.innerHTML = G.log.map(e => `<div class="${e.cls}">${e.msg}</div>`).join('');
+  }
+  const ck = document.getElementById('clock'); if (ck) ck.textContent = fmtClock(G.time);
+}
+function showResult() {
+  const r = document.getElementById('result'); if (!r) return;
+  document.getElementById('resultText').textContent = G.winner ? `${FACTIONS[G.winner].name} の勝利` : '引き分け';
+  document.getElementById('resultText').style.color = G.winner ? FACTIONS[G.winner].color : '#fff';
+  r.style.display = 'flex';
+}
+function showEncounter() {
+  const p = document.getElementById('encPanel'); if (!p) return;
+  const e = G.encounter;
+  document.getElementById('encText').textContent =
+    `進軍中に遭遇！ 自軍 ${Math.round(e.player.troops)} 対 敵 ${Math.round(e.enemy.troops)}（${shortName(e.enemy.owner)}）。継続すると野戦、撤退すると兵の2割を失って帰投します。`;
+  p.style.display = 'flex';
+}
+function hideEncounter() { const p = document.getElementById('encPanel'); if (p) p.style.display = 'none'; }
+/* ===== メニュー背景FX：神経ネットワークに定期的に電気信号（ビリビリ）が走る =====
+   ゲーム本体の乱数（rngState）を汚さないよう Math.random のみ使用 */
+let menuNet = null, menuPulses = [], menuSpawnT = 0;
+function makeMenuNet(W, H) {
+  const N = Math.max(18, Math.min(40, Math.round(W * H / 38000)));
+  const nodes = [];
+  for (let i = 0; i < N; i++) nodes.push({ x: Math.random() * W, y: Math.random() * H, r: 2 + Math.random() * 2.5 });
+  const edges = [];
+  for (let i = 0; i < N; i++) {
+    const ds = nodes.map((n, j) => ({ j, d: Math.hypot(n.x - nodes[i].x, n.y - nodes[i].y) }))
+      .filter(o => o.j !== i).sort((a, b) => a.d - b.d);
+    for (const o of ds.slice(0, 2 + (i % 2))) {
+      const key = i < o.j ? i + '-' + o.j : o.j + '-' + i;
+      if (!edges.some(e => e.key === key)) edges.push({ key, a: i, b: o.j });
+    }
+  }
+  const adj = nodes.map(() => []);
+  for (let k = 0; k < edges.length; k++) { adj[edges[k].a].push(k); adj[edges[k].b].push(k); }
+  return { nodes, edges, adj };
+}
+function spawnMenuPulse() {
+  const net = menuNet;
+  let cur = Math.floor(Math.random() * net.nodes.length);
+  const segs = [];
+  const hops = 2 + Math.floor(Math.random() * 3);
+  for (let h = 0; h < hops; h++) {
+    const opts = net.adj[cur]; if (!opts.length) break;
+    const e = net.edges[opts[Math.floor(Math.random() * opts.length)]];
+    const nxt = e.a === cur ? e.b : e.a;
+    segs.push({ ax: net.nodes[cur].x, ay: net.nodes[cur].y, bx: net.nodes[nxt].x, by: net.nodes[nxt].y });
+    cur = nxt;
+  }
+  if (segs.length) menuPulses.push({ segs, t: 0, speed: 1.6 + Math.random() * 1.2 });
+}
+function drawMenuFx(dt) {
+  const c = document.getElementById('menuFx'); if (!c || !c.getContext) return;
+  const m = c.getContext('2d'); if (!m) return;
+  const W = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 800;
+  const H = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : 600;
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; menuNet = null; menuPulses = []; }
+  if (!menuNet) menuNet = makeMenuNet(W, H);
+  m.clearRect(0, 0, W, H);
+  m.strokeStyle = 'rgba(60,110,200,.16)'; m.lineWidth = 1;   // ベースの網（薄く）
+  for (const e of menuNet.edges) { const A = menuNet.nodes[e.a], B = menuNet.nodes[e.b];
+    m.beginPath(); m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); m.stroke(); }
+  m.fillStyle = 'rgba(90,160,255,.25)';
+  for (const n of menuNet.nodes) { m.beginPath(); m.arc(n.x, n.y, n.r, 0, Math.PI * 2); m.fill(); }
+  menuSpawnT -= dt;
+  if (menuSpawnT <= 0 && menuPulses.length < 4) { spawnMenuPulse(); menuSpawnT = 0.7 + Math.random() * 1.6; }
+  for (const p of menuPulses) {
+    p.t += dt * p.speed;
+    for (let i = 0; i < p.segs.length; i++) {
+      const s = p.segs[i];
+      const segPos = p.t - i;
+      if (segPos <= 0) break;
+      const f = Math.min(1, segPos);
+      const hx = s.ax + (s.bx - s.ax) * f, hy = s.ay + (s.by - s.ay) * f;
+      const fade = Math.max(0, 1 - (p.t - (i + f)) * 0.9);   // 通過済み区間の残光
+      if (fade > 0) {
+        m.strokeStyle = `rgba(120,220,255,${(0.55 * fade).toFixed(3)})`;
+        m.lineWidth = 2;
+        m.beginPath(); m.moveTo(s.ax, s.ay); m.lineTo(hx, hy); m.stroke();
+      }
+      if (f < 1 || i === p.segs.length - 1) {   // 先頭のビリビリ発光
+        m.fillStyle = 'rgba(230,250,255,.95)';
+        m.beginPath(); m.arc(hx, hy, 2.6, 0, Math.PI * 2); m.fill();
+        m.fillStyle = 'rgba(120,220,255,.30)';
+        m.beginPath(); m.arc(hx, hy, 7 + Math.random() * 3, 0, Math.PI * 2); m.fill();
+      }
+    }
+  }
+  menuPulses = menuPulses.filter(p => p.t < p.segs.length + 1.3);
+}
+function loop(ts) {
+  const dt = lastTs ? (ts - lastTs) / 1000 : 0; lastTs = ts;
+  if (!paused && !G.over && !inMenu) step(dt * speedMult);
+  if (G.encounter) { paused = true; showEncounter(); }
+  if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) { const b = document.getElementById('eventBanner'); if (b) b.style.display = 'none'; } }
+  if (inMenu) drawMenuFx(dt);
+  draw(); renderSide(); renderCmd();
+  if (G.over) showResult();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
+}
+
+initState();
+if (typeof document !== 'undefined' && document.getElementById) { bindUI(); openMenu(); }
+if (typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
+</script>
+</body>
+</html>
