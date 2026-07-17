@@ -2225,6 +2225,16 @@ setupBoardGestures();   // スマホのパン/ズームを有効化（PCでは�
 applyDeviceClass();     // 端末に応じて body.mobile を付与
 
 // 起動時はスタート画面を表示（ゲームは「開戦」で始まる）
+
+/* メインメニュー(index.html)からの直接起動: ?boot=new|load|cfg|help */
+(() => {
+  if (typeof location === 'undefined' || !location.search || typeof URLSearchParams === 'undefined') return;
+  const b = new URLSearchParams(location.search).get('boot');
+  if (b === 'new') { const el = document.getElementById('startBtn'); if (el) el.click(); }
+  else if (b === 'load') loadFromSlot();   // スロット保存が無ければメッセージのみ（スタート画面のまま）
+  else if (b === 'cfg') openCfg();
+  else if (b === 'help') openHelp();
+})();
 </script>
 </body>
 </html>

@@ -51,15 +51,21 @@
   #result button { background: #2e6fae; color: #fff; border: none; border-radius: 8px; padding: 10px 22px; font-size: 15px; cursor: pointer; }
   #help { font-size: 12px; color: #9fb4d8; line-height: 1.6; }
   #help b { color: #cfe0ff; }
-  #cmdBody { font-size: 12px; }
-  #cmdBody .stat { color: #cfe0ff; margin-bottom: 6px; }
-  #cmdBody .grp { margin: 7px 0 3px; color: #9fc0ff; font-size: 11px; }
-  #cmdBody button { background: #1b2a4a; color: #e8eefc; border: 1px solid #33507f; border-radius: 6px;
+  #cmdBody, #cmdPopBody { font-size: 12px; }
+  #cmdBody .stat, #cmdPopBody .stat { color: #cfe0ff; margin-bottom: 6px; }
+  #cmdBody .grp, #cmdPopBody .grp { margin: 7px 0 3px; color: #9fc0ff; font-size: 11px; }
+  #cmdBody button, #cmdPopBody button { background: #1b2a4a; color: #e8eefc; border: 1px solid #33507f; border-radius: 6px;
     padding: 5px 8px; font-size: 12px; cursor: pointer; margin: 2px 3px 2px 0; }
-  #cmdBody button:hover { background: #24365c; }
-  #cmdBody button.on { background: #2e6fae; border-color: #4a9fd8; }
-  #cmdBody button.item { background: #2a3f6a; }
-  #cmdBody button:disabled { opacity: .4; cursor: default; }
+  #cmdBody button:hover, #cmdPopBody button:hover { background: #24365c; }
+  #cmdBody button.on, #cmdPopBody button.on { background: #2e6fae; border-color: #4a9fd8; }
+  #cmdBody button.item, #cmdPopBody button.item { background: #2a3f6a; }
+  #cmdBody button:disabled, #cmdPopBody button:disabled { opacity: .4; cursor: default; }
+  #cmdPop { position: absolute; z-index: 18; background: rgba(15,29,56,.96); border: 1px solid #3a5a92;
+    border-radius: 10px; padding: 8px 10px; width: 212px; box-shadow: 0 8px 24px rgba(0,0,0,.5);
+    display: none; overflow-y: auto; }
+  #cmdPop .pt { font-size: 12.5px; color: #cfe0ff; margin-bottom: 4px; display: flex;
+    justify-content: space-between; align-items: center; }
+  #cmdPop .pt .x { background: none; border: none; color: #9fb4d8; font-size: 15px; cursor: pointer; padding: 0 3px; }
   #zoomCtl { position: absolute; right: 8px; bottom: 8px; z-index: 15; display: flex; align-items: center; gap: 6px;
     background: rgba(10,20,40,.85); border: 1px solid #2a3e66; border-radius: 8px; padding: 4px 8px; }
   #zoomCtl button { background: #1b2a4a; color: #e8eefc; border: 1px solid #33507f; border-radius: 6px;
@@ -143,6 +149,7 @@
           <button id="sendCancel" onclick="closeSend()">やめる</button>
         </div>
       </div>
+      <div id="cmdPop"><div class="pt"><span id="cmdPopTitle"></span><button class="x" onclick="deselect()">✕</button></div><div id="cmdPopBody"></div></div>
       <div id="encPanel"><div class="box">
         <div id="encText" style="margin-bottom:10px;color:#ffd9a0;"></div>
         <button onclick="encounterContinue()" style="background:#8f3a3a;">継続（野戦）</button>
@@ -1080,23 +1087,68 @@ function pickItem(k) {
   renderCmd();
 }
 function useItemNow(k) { applyItem(k, null); viewItem = null; renderCmd(); }
+let forceMobileUI = null;   // テスト用オーバーライド（null=自動判定）
+function isMobileUI() {
+  if (forceMobileUI !== null) return forceMobileUI;
+  return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
+}
+function deselect() { sel = null; actView = null; viewItem = null; pendingItem = null; closeSend(); renderCmd(); draw(); }
+/* 選択拠点のそばにコマンドポップを置く（拠点円を隠さない側に出す） */
+function positionCmdPop(pop) {
+  const n = G.nodes[sel];
+  if (!n || !cv || !cv.getBoundingClientRect) return;
+  const r = cv.getBoundingClientRect();
+  const kx = r.width / cv.width, ky = r.height / cv.height;
+  const ox = cv.offsetLeft || 0, oy = cv.offsetTop || 0;
+  const sx = (n.x * view.scale + view.tx) * kx + ox;
+  const sy = (n.y * view.scale + view.ty) * ky + oy;
+  const w = 212;
+  const gap = 34 * view.scale * kx + 10;
+  let left = sx + gap;
+  if (left + w > ox + r.width - 4) left = sx - gap - w;   // 右に収まらなければ左側へ
+  pop.style.maxHeight = Math.round(r.height * 0.62) + 'px';
+  pop.style.left = Math.round(Math.max(4, left)) + 'px';
+  pop.style.top = Math.round(Math.max(4, Math.min(sy - 34, oy + r.height - 170))) + 'px';
+}
 function renderCmd() {
   const panel = document.getElementById('cmdPanel'), body = document.getElementById('cmdBody');
+  const pop = document.getElementById('cmdPop'), popBody = document.getElementById('cmdPopBody');
   if (!panel || !body) return;
-  panel.style.display = 'block';
-  const title = document.getElementById('cmdTitle');
-  if (!sel || !G.nodes[sel] || G.nodes[sel].owner !== PLAYER) {
-    if (title) title.textContent = '行動';
-    actView = null; viewItem = null; pendingItem = null;
-    if (lastCmdSig !== 'none') { lastCmdSig = 'none'; body.innerHTML = '<div class="ds">自分（青）の拠点をタップするとコマンドが表示されます。</div>'; }
-    return;
+  const mobile = isMobileUI() && pop && popBody;
+  const nSel = (sel && G.nodes[sel] && G.nodes[sel].owner === PLAYER) ? G.nodes[sel] : null;
+  let bodyEl, titleEl;
+  if (mobile) {
+    // スマホ：下部のサイドパネルではなく、選択拠点のそばにポップアップで表示
+    panel.style.display = 'none';
+    if (body.innerHTML) body.innerHTML = '';
+    if (!nSel) {
+      if (pop.style.display !== 'none') { pop.style.display = 'none'; popBody.innerHTML = ''; }
+      actView = null; viewItem = null; pendingItem = null; lastCmdSig = '';
+      return;
+    }
+    pop.style.display = 'block';
+    positionCmdPop(pop);
+    bodyEl = popBody;
+    titleEl = document.getElementById('cmdPopTitle');
+    if (titleEl) titleEl.textContent = nSel.name;
+  } else {
+    if (pop && pop.style.display !== 'none') { pop.style.display = 'none'; if (popBody) popBody.innerHTML = ''; lastCmdSig = ''; }
+    panel.style.display = 'block';
+    bodyEl = body;
+    titleEl = document.getElementById('cmdTitle');
+    if (!nSel) {
+      if (titleEl) titleEl.textContent = '行動';
+      actView = null; viewItem = null; pendingItem = null;
+      if (lastCmdSig !== 'none') { lastCmdSig = 'none'; bodyEl.innerHTML = '<div class="ds">自分（青）の拠点をタップするとコマンドが表示されます。</div>'; }
+      return;
+    }
+    if (titleEl) titleEl.textContent = `行動：${nSel.name}`;
   }
-  const n = G.nodes[sel];
-  if (title) title.textContent = `行動：${n.name}`;
+  const n = nSel;
   const inv = G.inv[PLAYER]; const owned = Object.keys(inv).filter(k => inv[k] > 0);
   const canN = n.g - SEARCH_SYN_N >= MIN_KEEP && n.atp >= SEARCH_ATP_N;
   const canR = n.g - SEARCH_SYN_R >= MIN_KEEP && n.atp >= SEARCH_ATP_R;
-  const sig = [sel, n.strat, owned.map(k => k + inv[k]).join(','), canN, canR, pendingItem, actView, viewItem, successMult(PLAYER)].join('|');
+  const sig = [mobile ? 'm' : 'd', sel, n.strat, owned.map(k => k + inv[k]).join(','), canN, canR, pendingItem, actView, viewItem, successMult(PLAYER)].join('|');
   if (sig === lastCmdSig) { updateCmdStat(); return; }
   lastCmdSig = sig;
   let h = `<div class="stat" id="cmdStat">${statText(n)}</div>`;
@@ -1142,7 +1194,7 @@ function renderCmd() {
     }
     h += backBtn;
   }
-  body.innerHTML = h;
+  bodyEl.innerHTML = h;
 }
 function updateCmdStat() { const el = document.getElementById('cmdStat'); if (el && sel && G.nodes[sel]) el.textContent = statText(G.nodes[sel]); }
 function setStrat(k) { if (sel && G.nodes[sel].owner === PLAYER) { G.nodes[sel].strat = k; logRaw(`STRAT ${G.nodes[sel].name} => ${k}`); renderCmd(); draw(); } }
@@ -1426,8 +1478,17 @@ function loop(ts) {
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
 }
 
+/* メインメニュー(index.html)からの直接起動: ?boot=new|load|cfg|help */
+function bootFromQuery() {
+  if (typeof location === 'undefined' || typeof URLSearchParams === 'undefined') return;
+  const b = new URLSearchParams(location.search || '').get('boot');
+  if (b === 'new') startGame();
+  else if (b === 'load') { if (hasSave()) loadGame(); else menuNote('セーブデータがありません'); }
+  else if (b === 'cfg') showScreen('cfgScreen', true);
+  else if (b === 'help') showScreen('helpScreen', true);
+}
 initState();
-if (typeof document !== 'undefined' && document.getElementById) { bindUI(); openMenu(); }
+if (typeof document !== 'undefined' && document.getElementById) { bindUI(); openMenu(); bootFromQuery(); }
 if (typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
 </script>
 </body>

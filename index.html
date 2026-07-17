@@ -18,22 +18,34 @@
     text-shadow: 0 0 10px rgba(90,190,255,.7); margin-bottom: 46px; padding-left: .35em; }
   @keyframes flicker { 0%,100%{opacity:1} 90%{opacity:1} 91%{opacity:.6} 92%{opacity:1} 95%{opacity:.85} 96%{opacity:1} }
   #cards { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; max-width: 900px; }
-  .card { display: block; text-decoration: none; color: inherit; width: min(88vw, 360px);
-    background: rgba(10,18,38,.82); border: 1px solid rgba(74,200,255,.35); border-radius: 16px;
-    padding: 26px 26px 22px; position: relative; overflow: hidden;
+  .card { width: min(88vw, 370px); background: rgba(10,18,38,.84); border: 1px solid rgba(74,200,255,.35);
+    border-radius: 16px; padding: 26px 26px 22px; position: relative; overflow: hidden;
     box-shadow: 0 0 22px rgba(45,160,255,.18), inset 0 0 30px rgba(45,120,255,.06);
-    transition: transform .18s, box-shadow .18s, border-color .18s; }
-  .card:hover { transform: translateY(-4px);
-    box-shadow: 0 0 34px rgba(60,220,255,.45), inset 0 0 34px rgba(60,200,255,.12); border-color: #66eaff; }
+    transition: box-shadow .18s, border-color .18s; }
+  .card:hover { box-shadow: 0 0 34px rgba(60,220,255,.4), inset 0 0 34px rgba(60,200,255,.1); border-color: #66eaff; }
   .card .icon { font-size: 34px; margin-bottom: 10px; filter: drop-shadow(0 0 8px rgba(120,220,255,.8)); }
   .card h2 { margin: 0 0 4px; font-size: 21px; letter-spacing: 3px; color: #dff6ff;
     text-shadow: 0 0 8px rgba(120,220,255,.8); }
   .card .en { font-size: 10.5px; color: #6fa8d8; letter-spacing: 2px; margin-bottom: 14px; }
   .card p { margin: 0 0 16px; font-size: 12.5px; line-height: 1.75; color: #b9cbec; }
-  .card .go { display: inline-block; background: rgba(30,80,140,.85); border: 1px solid #4ad2ff;
-    border-radius: 8px; padding: 9px 26px; font-size: 14px; letter-spacing: 4px; color: #eaf8ff;
+  .btnRow { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+  .go { background: rgba(30,80,140,.85); border: 1px solid #4ad2ff; border-radius: 8px; cursor: pointer;
+    padding: 10px 22px; font-size: 14px; letter-spacing: 4px; color: #eaf8ff; font-family: inherit;
     text-shadow: 0 0 7px rgba(120,220,255,.8); box-shadow: 0 0 14px rgba(60,200,255,.35); }
-  .card:hover .go { box-shadow: 0 0 22px rgba(60,220,255,.65); }
+  .go:hover { box-shadow: 0 0 22px rgba(60,220,255,.65); }
+  .mini { display: inline-flex; align-items: center; text-decoration: none; background: rgba(20,34,64,.85);
+    border: 1px solid rgba(74,200,255,.4); border-radius: 8px; padding: 8px 13px; font-size: 12px;
+    letter-spacing: 1px; color: #cfe6ff; text-shadow: 0 0 6px rgba(120,220,255,.6); }
+  .mini:hover { border-color: #66eaff; box-shadow: 0 0 12px rgba(60,220,255,.4); }
+  .launch { display: none; gap: 10px; margin-top: 12px; }
+  .launch.open { display: flex; }
+  .lbtn { flex: 1; text-align: center; text-decoration: none; border-radius: 9px; padding: 11px 8px;
+    font-size: 14px; letter-spacing: 3px; color: #06121f; font-weight: bold;
+    animation: pop .38s cubic-bezier(.2, 1.7, .4, 1) both; }
+  .lbtn.new  { background: linear-gradient(135deg, #5af2c8, #38c8ff); box-shadow: 0 0 16px rgba(70,230,220,.5); }
+  .lbtn.load { background: linear-gradient(135deg, #ffd36e, #ffb14e); box-shadow: 0 0 16px rgba(255,190,90,.45); animation-delay: .07s; }
+  .lbtn:hover { filter: brightness(1.12); }
+  @keyframes pop { 0% { transform: translateY(-12px) scale(.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
   .tag { position: absolute; top: 14px; right: -34px; transform: rotate(38deg);
     font-size: 10px; letter-spacing: 2px; padding: 3px 38px; color: #06121f; font-weight: bold; }
   .tag.turn { background: linear-gradient(90deg, #ffd36e, #ffb14e); }
@@ -48,24 +60,40 @@
   <h1 class="title">脳神経大戦</h1>
   <div class="sub">BRAIN WAR ─ CRANIAL NERVE WARS</div>
   <div id="cards">
-    <a class="card" href="turnbased.html">
+    <div class="card">
       <div class="tag turn">TURN</div>
       <div class="icon">🏯</div>
       <h2>ターン制版</h2>
       <div class="en">TURN-BASED ─ 信長の野望風</div>
       <p>手番制でじっくり考える本編。単一支配／多重支配の2モード、正面顔＋嚥下矢状断の2マップキャンペーン、
         災厄イベント・大名性格・セーブ/ロード対応。</p>
-      <span class="go">出 陣</span>
-    </a>
-    <a class="card" href="realtime_face.html">
+      <div class="btnRow">
+        <button class="go" onclick="toggleLaunch('turn')">出 陣</button>
+        <a class="mini" href="turnbased.html?boot=cfg">⚙ 設定</a>
+        <a class="mini" href="turnbased.html?boot=help">📖 遊びかた</a>
+      </div>
+      <div class="launch" id="launch-turn">
+        <a class="lbtn new" href="turnbased.html?boot=new">新 規</a>
+        <a class="lbtn load" href="turnbased.html?boot=load">ロード</a>
+      </div>
+    </div>
+    <div class="card">
       <div class="tag rt">REALTIME</div>
       <div class="icon">⚡</div>
       <h2>リアルタイム版</h2>
       <div class="en">REAL-TIME ─ プロトタイプ</div>
       <p>時間が流れ続けるRTS風。解剖図マップの上で戦略・筋繊維・ATP補給を回し、
         fog（霧）の中を偵察・探索・アイテムで戦う。CPUも同じルールで思考。</p>
-      <span class="go">出 陣</span>
-    </a>
+      <div class="btnRow">
+        <button class="go" onclick="toggleLaunch('rt')">出 陣</button>
+        <a class="mini" href="realtime_face.html?boot=cfg">⚙ 設定</a>
+        <a class="mini" href="realtime_face.html?boot=help">📖 遊びかた</a>
+      </div>
+      <div class="launch" id="launch-rt">
+        <a class="lbtn new" href="realtime_face.html?boot=new">新 規</a>
+        <a class="lbtn load" href="realtime_face.html?boot=load">ロード</a>
+      </div>
+    </div>
   </div>
   <div id="foot">
     <a href="realtime_prototype.html">旧盤面のリアルタイム版（デバッグ用）</a><br>
@@ -73,26 +101,72 @@
   </div>
 </div>
 <script>
-/* ネオン神経ネットワーク背景：ノード網に定期的に電気信号が走る */
+'use strict';
+/* 出陣 → 新規/ロード がひゅんと出る */
+function toggleLaunch(k) {
+  for (const id of ['turn', 'rt']) {
+    const el = document.getElementById('launch-' + id);
+    if (!el) continue;
+    if (id === k) {
+      const open = !el.classList.contains('open');
+      el.classList.remove('open');
+      if (open) { void el.offsetWidth; el.classList.add('open'); }   // reflowでpopアニメを毎回再生
+    } else el.classList.remove('open');
+  }
+}
+
+/* ===== 背景：ニューロンネットワーク =====================================
+   細胞体（グロー＋核）から樹状突起が枝分かれし、曲線の軸索で近傍ニューロンと接続。
+   数秒おきに活動電位が軸索を伝い、到達した細胞体が発火フラッシュする。 */
 const cv = document.getElementById('fx');
 const ctx = cv.getContext('2d');
 let net = null, pulses = [], spawnT = 0, lastTs = 0;
+
 function makeNet(W, H) {
-  const N = Math.max(20, Math.min(46, Math.round(W * H / 34000)));
+  const N = Math.max(9, Math.min(20, Math.round(W * H / 72000)));
   const nodes = [];
-  for (let i = 0; i < N; i++) nodes.push({ x: Math.random() * W, y: Math.random() * H, r: 2 + Math.random() * 2.5 });
+  for (let i = 0; i < N; i++) {
+    const x = Math.random() * W, y = Math.random() * H;
+    const r = 5 + Math.random() * 4;
+    const dend = [];
+    const nb = 4 + Math.floor(Math.random() * 3);          // 主枝4〜6本
+    const base = Math.random() * Math.PI * 2;
+    for (let k = 0; k < nb; k++) {
+      const a0 = base + (k / nb) * Math.PI * 2 + (Math.random() - .5) * .6;
+      const L1 = r * (2.4 + Math.random() * 2.4);
+      const x0 = x + Math.cos(a0) * r, y0 = y + Math.sin(a0) * r;
+      const mx = x + Math.cos(a0) * L1, my = y + Math.sin(a0) * L1;
+      const a1 = a0 + (Math.random() - .5) * 1.1;
+      const L2 = L1 * (.55 + Math.random() * .55);
+      const ex = mx + Math.cos(a1) * L2, ey = my + Math.sin(a1) * L2;
+      const a2 = a1 + (Math.random() < .5 ? .9 : -.9);     // 途中から小枝
+      const bx = mx + Math.cos(a2) * L2 * .6, by = my + Math.sin(a2) * L2 * .6;
+      const a3 = a1 + (Math.random() < .5 ? .6 : -.6);     // 先端の小枝
+      const tx = ex + Math.cos(a3) * L2 * .45, ty = ey + Math.sin(a3) * L2 * .45;
+      dend.push({ x0, y0, mx, my, ex, ey, bx, by, tx, ty });
+    }
+    nodes.push({ x, y, r, dend, flash: 0 });
+  }
   const edges = [];
   for (let i = 0; i < N; i++) {
     const ds = nodes.map((n, j) => ({ j, d: Math.hypot(n.x - nodes[i].x, n.y - nodes[i].y) }))
       .filter(o => o.j !== i).sort((a, b) => a.d - b.d);
     for (const o of ds.slice(0, 2 + (i % 2))) {
       const key = i < o.j ? i + '-' + o.j : o.j + '-' + i;
-      if (!edges.some(e => e.key === key)) edges.push({ key, a: i, b: o.j });
+      if (edges.some(e => e.key === key)) continue;
+      const A = nodes[i], B = nodes[o.j];
+      const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1;
+      const off = (Math.random() - .5) * len * .55;         // 曲がった軸索
+      edges.push({ key, a: i, b: o.j, cx: (A.x + B.x) / 2 - dy / len * off, cy: (A.y + B.y) / 2 + dx / len * off });
     }
   }
   const adj = nodes.map(() => []);
   for (let k = 0; k < edges.length; k++) { adj[edges[k].a].push(k); adj[edges[k].b].push(k); }
   return { nodes, edges, adj };
+}
+function qPoint(ax, ay, cx, cy, bx, by, t) {
+  const u = 1 - t;
+  return { x: u * u * ax + 2 * u * t * cx + t * t * bx, y: u * u * ay + 2 * u * t * cy + t * t * by };
 }
 function spawnPulse() {
   let cur = Math.floor(Math.random() * net.nodes.length);
@@ -102,10 +176,11 @@ function spawnPulse() {
     const opts = net.adj[cur]; if (!opts.length) break;
     const e = net.edges[opts[Math.floor(Math.random() * opts.length)]];
     const nxt = e.a === cur ? e.b : e.a;
-    segs.push({ ax: net.nodes[cur].x, ay: net.nodes[cur].y, bx: net.nodes[nxt].x, by: net.nodes[nxt].y });
+    const A = net.nodes[cur], B = net.nodes[nxt];
+    segs.push({ ax: A.x, ay: A.y, cx: e.cx, cy: e.cy, bx: B.x, by: B.y, end: nxt });
     cur = nxt;
   }
-  if (segs.length) pulses.push({ segs, t: 0, speed: 1.6 + Math.random() * 1.2 });
+  if (segs.length) pulses.push({ segs, t: 0, speed: 1.5 + Math.random() * 1.1 });
 }
 function frame(ts) {
   const dt = lastTs ? Math.min(0.1, (ts - lastTs) / 1000) : 0; lastTs = ts;
@@ -113,13 +188,35 @@ function frame(ts) {
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; net = null; pulses = []; }
   if (!net) net = makeNet(W, H);
   ctx.clearRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(60,110,200,.15)'; ctx.lineWidth = 1;
+  ctx.lineCap = 'round';
+  // 軸索（曲線）
+  ctx.strokeStyle = 'rgba(70,125,215,.22)'; ctx.lineWidth = 1.3;
   for (const e of net.edges) { const A = net.nodes[e.a], B = net.nodes[e.b];
-    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); }
-  ctx.fillStyle = 'rgba(90,160,255,.24)';
-  for (const n of net.nodes) { ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fill(); }
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.quadraticCurveTo(e.cx, e.cy, B.x, B.y); ctx.stroke(); }
+  // ニューロン（樹状突起→グロー→細胞体→核）
+  for (const n of net.nodes) {
+    ctx.strokeStyle = 'rgba(96,150,235,.30)'; ctx.lineWidth = 1.1;
+    for (const d of n.dend) {
+      ctx.beginPath(); ctx.moveTo(d.x0, d.y0); ctx.lineTo(d.mx, d.my); ctx.lineTo(d.ex, d.ey); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(d.mx, d.my); ctx.lineTo(d.bx, d.by); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(d.ex, d.ey); ctx.lineTo(d.tx, d.ty); ctx.stroke();
+    }
+    if (n.flash > 0) n.flash = Math.max(0, n.flash - dt * 2);
+    const glowA = .26 + n.flash * .6;
+    const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r * (3 + n.flash * 2));
+    g.addColorStop(0, `rgba(140,205,255,${glowA.toFixed(3)})`);
+    g.addColorStop(1, 'rgba(140,205,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r * (3 + n.flash * 2), 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(28,58,108,.95)'; ctx.fill();
+    ctx.strokeStyle = `rgba(150,215,255,${(.55 + n.flash * .45).toFixed(3)})`; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r * .42, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(185,230,255,.38)'; ctx.fill();
+  }
+  // 活動電位
   spawnT -= dt;
-  if (spawnT <= 0 && pulses.length < 4) { spawnPulse(); spawnT = 0.7 + Math.random() * 1.6; }
+  if (spawnT <= 0 && pulses.length < 4) { spawnPulse(); spawnT = 0.7 + Math.random() * 1.5; }
   for (const p of pulses) {
     p.t += dt * p.speed;
     for (let i = 0; i < p.segs.length; i++) {
@@ -127,19 +224,21 @@ function frame(ts) {
       const segPos = p.t - i;
       if (segPos <= 0) break;
       const f = Math.min(1, segPos);
-      const hx = s.ax + (s.bx - s.ax) * f, hy = s.ay + (s.by - s.ay) * f;
       const fade = Math.max(0, 1 - (p.t - (i + f)) * 0.9);
-      if (fade > 0) {
-        ctx.strokeStyle = `rgba(120,220,255,${(0.5 * fade).toFixed(3)})`;
+      if (fade > 0) {   // 通過部分の残光（部分ベジェ）
+        const c1x = s.ax + (s.cx - s.ax) * f, c1y = s.ay + (s.cy - s.ay) * f;
+        const hp = qPoint(s.ax, s.ay, s.cx, s.cy, s.bx, s.by, f);
+        ctx.strokeStyle = `rgba(120,220,255,${(0.55 * fade).toFixed(3)})`;
         ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(s.ax, s.ay); ctx.lineTo(hx, hy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(s.ax, s.ay); ctx.quadraticCurveTo(c1x, c1y, hp.x, hp.y); ctx.stroke();
+        if (f < 1 || i === p.segs.length - 1) {   // 先端のビリビリ発光
+          ctx.fillStyle = 'rgba(235,250,255,.95)';
+          ctx.beginPath(); ctx.arc(hp.x, hp.y, 2.6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(120,220,255,.28)';
+          ctx.beginPath(); ctx.arc(hp.x, hp.y, 7 + Math.random() * 3, 0, Math.PI * 2); ctx.fill();
+        }
       }
-      if (f < 1 || i === p.segs.length - 1) {
-        ctx.fillStyle = 'rgba(230,250,255,.95)';
-        ctx.beginPath(); ctx.arc(hx, hy, 2.6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(120,220,255,.28)';
-        ctx.beginPath(); ctx.arc(hx, hy, 7 + Math.random() * 3, 0, Math.PI * 2); ctx.fill();
-      }
+      if (segPos >= 1 && segPos < 1 + dt * p.speed + 0.02) net.nodes[s.end].flash = 1;   // 細胞体が発火
     }
   }
   pulses = pulses.filter(p => p.t < p.segs.length + 1.3);
